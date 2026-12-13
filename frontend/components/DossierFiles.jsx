@@ -214,7 +214,7 @@ const DossierFiles = ({ files, showToast, selectedKey, onPick }) => {
                                             <FileTypeIcon ext={fileExt(f.fileName)} className="w-5 h-6" />
                                             <FileName name={f.fileName} className={`min-w-0 flex-1 truncate ${selectedKey === `${category}/${f.fileName}` ? 'text-sky-800 font-medium' : 'text-slate-700'}`} />
                                         </button>
-                                        {!readOnly && <button onClick={() => remove(category, f.fileName)} title="Xóa file" className="text-slate-300 hover:text-rose-600 opacity-0 group-hover/row:opacity-100 focus:opacity-100 shrink-0"><IconTrash className="w-4 h-4" /></button>}
+                                        {!readOnly && <button onClick={() => remove(category, f.fileName)} title="Xóa file" className="btn-act btn-delete opacity-0 group-hover/row:opacity-100 focus:opacity-100 !px-1.5 !py-0.5 !text-[11px]"><IconTrash className="w-3 h-3" /> Xóa</button>}
                                     </li>
                                 ))}
                             </ul>

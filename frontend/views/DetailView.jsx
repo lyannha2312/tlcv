@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { formatDate, CATEGORY_COLORS, getLocalDateTimeString } from '../helpers.js';
 import DossierFiles, { useDossierFiles, useLocalFilesOptIn, FileChip, openDossierFolder, ensureDossierFolder } from '../components/DossierFiles.jsx';
 import PdfViewer from '../components/PdfViewer.jsx';
+import DossierLegalDocs from '../components/DossierLegalDocs.jsx';
 import NoteEditorModal from '../components/NoteEditorModal.jsx';
 import { noteToText } from '../richText.js';
 import { attachFiles, STAGE_CONSULT, DOC_TYPE_CONSULT, CONSULT_LABEL, REPORTS_FOLDER, isConsultRaw, folderLabel, isWebLink } from '../fileMatch.js';
@@ -85,6 +86,8 @@ const DetailView = ({
     serverMode,
     showToast,
     treeOpen,
+    legalDocs = [],
+    linkDossierLegalDoc,
 }) => {
     const [editingResult, setEditingResult] = useState(false);
     const [resultDraft, setResultDraft] = useState('');
@@ -193,8 +196,8 @@ const DetailView = ({
                     )}
                     {activeDossier.folderPath && (
                         <button onClick={() => openDossierFolder(activeDossier.folderPath, serverMode === true)}
-                            className="flex items-center gap-1.5 text-sm font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg shadow-sm transition-colors">
-                            <IconFolder className="w-4 h-4 text-amber-600"/> Mở thư mục trên máy
+                            className="btn-act btn-act-lg btn-folder">
+                            <IconFolder className="w-4 h-4"/> Mở thư mục trên máy
                         </button>
                     )}
                     {withViewer && (
@@ -294,11 +297,11 @@ const DetailView = ({
                                         {(evt.type === 'doc' || evt.type === 'progress' || evt.type === 'consult' || evt.type === 'result' || evt.type === 'sub') && (
                                             <div className="flex gap-1 shrink-0">
                                                 <button onClick={() => setDocModalConfig({isOpen: true, data: evt.rawData, dossierId: activeDossier.id, isArchived: !isActive})}
-                                                    className="flex items-center gap-1 px-2 py-1 text-xs text-slate-500 hover:text-brand-600 hover:bg-brand-50 rounded border border-slate-200 hover:border-brand-300">
+                                                    className="btn-act btn-edit">
                                                     <IconEdit className="w-3 h-3"/> Sửa
                                                 </button>
                                                 <button onClick={() => requestDeleteRelatedDoc(activeDossier.id, evt.id)}
-                                                    className="flex items-center gap-1 px-2 py-1 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded border border-slate-200 hover:border-rose-300">
+                                                    className="btn-act btn-delete">
                                                     <IconTrash className="w-3 h-3"/> Xóa
                                                 </button>
                                             </div>
@@ -404,6 +407,9 @@ const DetailView = ({
                     </div>
                 )}
             </div>
+
+            <DossierLegalDocs dossier={activeDossier} legalDocs={legalDocs} linkDossierLegalDoc={linkDossierLegalDoc}
+                onViewFile={withViewer && serverMode === true ? pickFile : null} selectedKey={selectedFile?.key} />
 
             {attached.reports.length > 0 && (
                 <div className="bg-white border border-violet-200 rounded-2xl shadow-sm p-4 md:p-5">

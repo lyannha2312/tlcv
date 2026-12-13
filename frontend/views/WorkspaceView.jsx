@@ -167,7 +167,7 @@ const WorkspaceView = ({
                                     {activeDossier.priority === 'Cao' && <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">🔴 Khẩn</span>}
                                     {activeDossier.deadline && <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1"><IconCalendar className="w-3 h-3"/> Hạn: {activeDossier.deadline.split('-').reverse().join('/')}</span>}
                                 </div>
-                                <button onClick={() => setEditDossierConfig({isOpen: true, data: activeDossier})} className="text-slate-400 hover:text-brand-600 hover:bg-brand-50 p-1.5 rounded-lg border border-transparent hover:border-brand-200 transition-colors" title="Chỉnh sửa hồ sơ"><IconEdit className="w-4 h-4"/></button>
+                                <button onClick={() => setEditDossierConfig({isOpen: true, data: activeDossier})} className="btn-act btn-edit" title="Chỉnh sửa hồ sơ"><IconEdit className="w-3.5 h-3.5"/> Sửa</button>
                             </div>
                             {/* Tiêu đề */}
                             <h2 className="text-lg font-bold text-slate-800 mb-2.5 leading-snug">{activeDossier.title}</h2>
@@ -193,7 +193,7 @@ const WorkspaceView = ({
                         {/* Footer actions - gom hàng gọn */}
                         <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2 flex flex-wrap items-center justify-end gap-2">
                             {activeDossier.folderPath && (
-                                <button onClick={() => openDossierFolder(activeDossier.folderPath, serverMode === true)} className="flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg font-medium text-xs shadow-sm transition-colors"><IconFolder className="w-3.5 h-3.5 text-amber-600"/> Mở thư mục</button>
+                                <button onClick={() => openDossierFolder(activeDossier.folderPath, serverMode === true)} className="btn-act btn-folder"><IconFolder className="w-3.5 h-3.5"/> Mở thư mục</button>
                             )}
                             <button onClick={() => setCurrentView('detail')} className="flex items-center gap-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 px-3 py-1.5 rounded-lg font-medium text-xs shadow-sm transition-colors"><IconClock className="w-3.5 h-3.5 text-sky-600"/> Xem Timeline</button>
                             <button onClick={() => setDocModalConfig({isOpen: true, data: null})} className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-500 text-white px-3.5 py-1.5 rounded-lg font-medium shadow-sm text-xs transition-colors"><IconPlus className="w-3.5 h-3.5"/> Cập nhật nội dung xử lý</button>

@@ -144,3 +144,11 @@ export const IconEyeOff = ({ className }) => (
 export const IconX = ({ className }) => (
     <svg {...baseProps(className)}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
 );
+
+export const IconBook = ({ className }) => (
+    <svg {...baseProps(className)}><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+);
+
+export const IconStar = ({ className, filled }) => (
+    <svg {...baseProps(className)} fill={filled ? 'currentColor' : 'none'}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+);

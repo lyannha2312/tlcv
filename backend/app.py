@@ -155,7 +155,7 @@ JSON_PATH = os.path.join(DATA_DIR, "dossiers.json")
 # data.json giữ các nhóm dữ liệu ngoài hồ sơ (hồ sơ vẫn nằm ở dossiers.json).
 # Tên nhóm khớp với payload của nút "Lưu lên Drive" (QLCV_Cloud_Backup.json).
 DATA_PATH = os.path.join(DATA_DIR, "data.json")
-DATA_COLLECTIONS = ["supportLogs", "coordLogs", "schedules", "meetings"]
+DATA_COLLECTIONS = ["supportLogs", "coordLogs", "schedules", "meetings", "legalDocs"]
 
 
 def collect_support_logs(data):
@@ -884,6 +884,163 @@ def api_data_import():
         return jsonify({"ok": True, "stats": stats})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+# ---- Thư viện văn bản tham khảo (sổ legalDocs trong data.json) ----
+# File nằm trong {THU_VIEN_ROOT}/{Loại văn bản}/{tên file}; mỗi văn bản lưu đường dẫn tương đối của file của nó,
+# nên đổi loại văn bản về sau không cần chuyển file. Mặc định thư viện nằm trong kho để cùng lên Drive.
+LIBRARY_FOLDER_NAME = "Văn bản tham khảo"
+
+
+def library_root():
+    """Thư mục gốc của thư viện: THU_VIEN_ROOT (config.json / QLCV_THU_VIEN_ROOT) hoặc {HOSO_ROOT}/Văn bản tham khảo."""
+    custom = os.environ.get("QLCV_THU_VIEN_ROOT") or CONFIG.get("THU_VIEN_ROOT")
+    return os.path.normpath(custom) if custom else os.path.join(HOSO_ROOT, LIBRARY_FOLDER_NAME)
+
+
+def library_path(rel):
+    """Đường dẫn thật của một file trong thư viện, hoặc None nếu rel trỏ ra ngoài thư viện."""
+    root = os.path.realpath(library_root())
+    full = os.path.realpath(os.path.join(root, str(rel or "").replace("\\", "/")))
+    if full == root or os.path.commonpath([root, full]) != root:
+        return None
+    return full
+
+
+def library_url(rel):
+    from urllib.parse import quote
+    return "/static/thu-vien/" + quote(rel.replace(os.sep, "/"))
+
+
+def library_folder_name(raw):
+    """Tên thư mục con (theo loại văn bản) an toàn cho Windows; rỗng thì vào "Khác"."""
+    name = "".join(c for c in str(raw or "") if c not in '\\/:*?"<>|').strip().strip(".")
+    return name[:60] or "Khác"
+
+
+@app.route("/api/thu_vien/files", methods=["GET"])
+def api_library_files():
+    """Mọi file trong thư viện (kể cả file người dùng tự chép vào thư mục), để giao diện tìm file chưa nhập thông tin."""
+    root = library_root()
+    out = []
+    if os.path.isdir(root):
+        for r, dirs, files in os.walk(root):
+            dirs.sort()
+            for f in sorted(files):
+                if is_junk_file(f):
+                    continue
+                rel = os.path.relpath(os.path.join(r, f), root).replace(os.sep, "/")
+                out.append({"path": rel, "fileName": f, "url": library_url(rel)})
+    return jsonify({"root": root, "files": out})
+
+
+@app.route("/api/thu_vien/upload", methods=["POST"])
+def api_library_upload():
+    folder = library_folder_name(request.form.get("folder"))
+    target_dir = os.path.join(library_root(), folder)
+    files = [f for f in request.files.getlist("files") if f and f.filename]
+    if not files:
+        return jsonify({"error": "Chưa chọn file"}), 400
+    os.makedirs(target_dir, exist_ok=True)
+    saved, skipped, warnings = [], [], []
+    prefix = (DRIVE_PREFIX or HOSO_ROOT).rstrip("\\/")
+    for f in files:
+        filename = safe_pdf_filename(f.filename)
+        base, ext = os.path.splitext(filename)
+        if not base or ext.lower() not in ALLOWED_UPLOAD_EXTS:
+            skipped.append(filename)
+            continue
+        dest = os.path.join(target_dir, filename)
+        i = 1
+        while os.path.exists(dest):
+            dest = os.path.join(target_dir, f"{base}({i}){ext}")
+            i += 1
+        f.save(dest)
+        rel = os.path.relpath(dest, library_root()).replace(os.sep, "/")
+        saved.append({"path": rel, "fileName": os.path.basename(dest), "url": library_url(rel)})
+        # Thư viện nằm trong kho thì tính độ dài đường dẫn như khi xem qua Drive.
+        inside_kho = os.path.commonpath([os.path.realpath(HOSO_ROOT), os.path.realpath(dest)]) == os.path.realpath(HOSO_ROOT)
+        total = len(prefix) + 1 + len(os.path.relpath(dest, HOSO_ROOT)) if inside_kho else len(dest)
+        if total > LONG_PATH_WARN:
+            warnings.append(f'"{os.path.basename(dest)}": đường dẫn dài {total} ký tự (nên dưới {LONG_PATH_WARN})')
+    return jsonify({"ok": True, "saved": saved, "skipped": skipped, "warnings": warnings})
+
+
+@app.route("/api/thu_vien/file", methods=["DELETE"])
+def api_library_delete():
+    full = library_path(request.args.get("path"))
+    if not full or not os.path.isfile(full):
+        return jsonify({"error": "Không tìm thấy file"}), 404
+    os.remove(full)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/thu_vien/open_folder", methods=["POST"])
+def api_library_open_folder():
+    body = request.get_json(silent=True) or {}
+    target = library_root()
+    if body.get("path"):
+        full = library_path(body["path"])
+        if not full:
+            return jsonify({"error": "Đường dẫn không hợp lệ"}), 400
+        target = full if os.path.isdir(full) else os.path.dirname(full)
+    os.makedirs(target, exist_ok=True)
+    try:
+        import subprocess
+        subprocess.Popen(["explorer.exe", os.path.normpath(target)])
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"error": f"Không mở được thư mục: {e}"}), 500
+
+
+def dossier_file_path(dossier_id, category, filename):
+    """Đường dẫn thật của một file trong hồ sơ (tìm theo mã hồ sơ), hoặc None nếu không có / trỏ ra ngoài hồ sơ."""
+    d = next((x for x in load_dossiers() if x.get("id") == dossier_id), None)
+    if not d:
+        return None
+    folder, _, _, folder_name = folder_path_for(d)
+    group_dir = resolve_group_dir(folder, category) if folder_name else None
+    if not group_dir:
+        return None
+    root = os.path.realpath(folder)
+    full = os.path.realpath(os.path.join(group_dir, str(filename or "")))
+    if os.path.commonpath([root, full]) != root or not os.path.isfile(full):
+        return None
+    return full
+
+
+@app.route("/api/thu_vien/copy_from_dossier", methods=["POST"])
+def api_library_copy_from_dossier():
+    """Chép một file đang nằm trong hồ sơ sang thư viện (văn bản cũ: chấp nhận lưu trùng). File trong hồ sơ giữ nguyên."""
+    body = request.get_json(silent=True) or {}
+    src = dossier_file_path(str(body.get("dossierId", "")), str(body.get("category", "")), body.get("fileName"))
+    if not src:
+        return jsonify({"error": "Không tìm thấy file trong hồ sơ"}), 404
+    target_dir = os.path.join(library_root(), library_folder_name(body.get("folder")))
+    os.makedirs(target_dir, exist_ok=True)
+    base, ext = os.path.splitext(os.path.basename(src))
+    # Tên mới (tùy chọn): bỏ ký tự cấm, luôn giữ đuôi file gốc.
+    new_name = safe_pdf_filename(body.get("newName"))
+    new_name = "".join(c for c in new_name if c not in FORBIDDEN_NAME_CHARS).strip().strip(".")
+    if new_name:
+        nbase, next_ = os.path.splitext(new_name)
+        base = nbase if next_.lower() == ext.lower() else new_name
+    dest = os.path.join(target_dir, base + ext)
+    i = 1
+    while os.path.exists(dest):
+        dest = os.path.join(target_dir, f"{base}({i}){ext}")
+        i += 1
+    shutil.copy2(src, dest)
+    rel = os.path.relpath(dest, library_root()).replace(os.sep, "/")
+    return jsonify({"ok": True, "path": rel, "fileName": os.path.basename(dest), "url": library_url(rel)})
+
+
+@app.route("/static/thu-vien/<path:subpath>")
+def serve_library_file(subpath):
+    full = library_path(subpath)
+    if not full or not os.path.isfile(full):
+        abort(404)
+    return send_from_directory(os.path.dirname(full), os.path.basename(full))
 
 
 @app.route("/static/ho-so/<path:subpath>")

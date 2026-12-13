@@ -91,8 +91,8 @@ const SupportView = ({
                                         </td>
                                         <td className="p-3 text-center">
                                             <div className="flex justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-1">
-                                                <button onClick={() => setSupportLogModalConfig({ isOpen: true, data: log })} className="p-1 text-slate-400 hover:text-brand-600"><IconEdit className="w-4 h-4"/></button>
-                                                <button onClick={() => requestDeleteSupportLog(log.id)} className="p-1 text-slate-400 hover:text-rose-600"><IconTrash className="w-4 h-4"/></button>
+                                                <button onClick={() => setSupportLogModalConfig({ isOpen: true, data: log })} className="btn-act btn-edit" title="Sửa"><IconEdit className="w-3.5 h-3.5"/> Sửa</button>
+                                                <button onClick={() => requestDeleteSupportLog(log.id)} className="btn-act btn-delete" title="Xóa"><IconTrash className="w-3.5 h-3.5"/> Xóa</button>
                                             </div>
                                         </td>
                                     </tr>

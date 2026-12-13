@@ -10,7 +10,7 @@ import {
     IconFolder, IconClock, IconCheckCircle, IconPlus, IconArchive,
     IconPlay, IconSquare, IconSearch, IconSave, IconUpload,
     IconLifeBuoy, IconBriefcase, IconCalendar, IconUsers,
-    IconMaximize, IconMinimize, IconSun, IconMoon, IconEdit, IconFileText
+    IconMaximize, IconMinimize, IconSun, IconMoon, IconEdit, IconFileText, IconBook
 } from './Icons.jsx';
 
 // Components
@@ -25,6 +25,8 @@ import SupportView from './views/SupportView.jsx';
 import CoordinationsView from './views/CoordinationsView.jsx';
 import MeetingsView from './views/MeetingsView.jsx';
 import PlannerView from './views/PlannerView.jsx';
+import LibraryView from './views/LibraryView.jsx';
+import { deleteLibraryFile } from './library.js';
 import DetailView from './views/DetailView.jsx';
 import { initGoogleAuth, loginAndSync, uploadToDrive, downloadFromDrive } from './driveSync.js';
 import { detectBackend, loadServerData, loadDossiers, saveCollection } from './serverSync.js';
@@ -34,14 +36,16 @@ import { noteToText } from './richText.js';
 import DriveCompareModal from './components/DriveCompareModal.jsx';
 import { compareData, mergeData, lastEdit, getMachineName, contentKey } from './driveCompare.js';
 
-// Mỗi mục một tông màu: chữ và icon cùng tông; `on` là khi đang chọn, `off` là khi chưa chọn (viết đủ tên class để Tailwind nhận ra).
+// Thanh menu: icon kèm nhãn ngắn bên dưới; mỗi mục một tông màu riêng: `on` khi đang chọn, `off` khi chưa chọn,
+// `icon` màu icon (viết đủ tên class để Tailwind nhận ra).
 const NAV_ITEMS = [
-    { view: 'workspace', label: 'Bàn làm việc', Icon: IconFolder, on: 'bg-brand-100 text-brand-700 font-semibold', off: 'text-brand-700 hover:bg-brand-50', icon: 'text-brand-600' },
-    { view: 'archive', label: 'Kho hồ sơ', Icon: IconArchive, on: 'bg-orange-100 text-orange-800 font-semibold', off: 'text-orange-800 hover:bg-orange-50', icon: 'text-orange-600' },
-    { view: 'support', label: 'Hỗ trợ', Icon: IconLifeBuoy, on: 'bg-violet-100 text-violet-800 font-semibold', off: 'text-violet-800 hover:bg-violet-50', icon: 'text-violet-600' },
-    { view: 'coordinations', label: 'Phối hợp', Icon: IconBriefcase, on: 'bg-emerald-100 text-emerald-800 font-semibold', off: 'text-emerald-800 hover:bg-emerald-50', icon: 'text-emerald-600' },
-    { view: 'meetings', label: 'Cuộc họp', Icon: IconUsers, on: 'bg-teal-100 text-teal-800 font-semibold', off: 'text-teal-800 hover:bg-teal-50', icon: 'text-teal-600' },
-    { view: 'planner', label: 'Kế hoạch tuần', Icon: IconCalendar, on: 'bg-amber-100 text-amber-800 font-semibold', off: 'text-amber-800 hover:bg-amber-50', icon: 'text-amber-600' },
+    { view: 'workspace', label: 'Bàn làm việc', short: 'Bàn việc', Icon: IconFolder, on: 'bg-brand-100 text-brand-700 font-semibold', off: 'text-brand-700 hover:bg-brand-50', icon: 'text-brand-600' },
+    { view: 'archive', label: 'Kho hồ sơ', short: 'Kho hồ sơ', Icon: IconArchive, on: 'bg-orange-100 text-orange-800 font-semibold', off: 'text-orange-800 hover:bg-orange-50', icon: 'text-orange-600' },
+    { view: 'support', label: 'Hỗ trợ', short: 'Hỗ trợ', Icon: IconLifeBuoy, on: 'bg-violet-100 text-violet-800 font-semibold', off: 'text-violet-800 hover:bg-violet-50', icon: 'text-violet-600' },
+    { view: 'coordinations', label: 'Phối hợp', short: 'Phối hợp', Icon: IconBriefcase, on: 'bg-emerald-100 text-emerald-800 font-semibold', off: 'text-emerald-800 hover:bg-emerald-50', icon: 'text-emerald-600' },
+    { view: 'meetings', label: 'Cuộc họp', short: 'Cuộc họp', Icon: IconUsers, on: 'bg-teal-100 text-teal-800 font-semibold', off: 'text-teal-800 hover:bg-teal-50', icon: 'text-teal-600' },
+    { view: 'library', label: 'Văn bản tham khảo', short: 'VB tham khảo', Icon: IconBook, on: 'bg-indigo-100 text-indigo-800 font-semibold', off: 'text-indigo-800 hover:bg-indigo-50', icon: 'text-indigo-600' },
+    { view: 'planner', label: 'Kế hoạch tuần', short: 'Kế hoạch', Icon: IconCalendar, on: 'bg-amber-100 text-amber-800 font-semibold', off: 'text-amber-800 hover:bg-amber-50', icon: 'text-amber-600' },
 ];
 // Các màn hình làm việc với hồ sơ: hiện danh sách hồ sơ dạng cây bên trái.
 const DOSSIER_VIEWS = ['workspace', 'archive', 'detail'];
@@ -103,6 +107,11 @@ const App = () => {
         const saved = localStorage.getItem('hoso_data_light_meetings_v4');
         return saved ? JSON.parse(saved) : [];
     });
+    // Thư viện văn bản tham khảo (xem library.js).
+    const [legalDocs, setLegalDocs] = useState(() => {
+        const saved = localStorage.getItem('hoso_data_light_legal_docs_v4');
+        return saved ? JSON.parse(saved) : [];
+    });
 
     // UI State
     const [currentView, setCurrentView] = useState('workspace');
@@ -154,6 +163,7 @@ const App = () => {
     useEffect(() => { if (serverMode !== true) localStorage.setItem('hoso_data_light_coord_logs_v4', JSON.stringify(coordLogs)); }, [coordLogs, serverMode]);
     useEffect(() => { if (serverMode !== true) localStorage.setItem('hoso_data_light_schedules_v4', JSON.stringify(schedules)); }, [schedules, serverMode]);
     useEffect(() => { if (serverMode !== true) localStorage.setItem('hoso_data_light_meetings_v4', JSON.stringify(meetings)); }, [meetings, serverMode]);
+    useEffect(() => { if (serverMode !== true) localStorage.setItem('hoso_data_light_legal_docs_v4', JSON.stringify(legalDocs)); }, [legalDocs, serverMode]);
 
     // Gắn giờ sửa (updatedAt) cho bản ghi nào vừa bị người dùng sửa, để so sánh giữa các máy biết bên nào sửa sau.
     // Nạp dữ liệu (máy chủ, Drive, phục hồi...) không phải là "sửa" nên gọi rebaseline() trước khi đặt dữ liệu mới vào.
@@ -161,8 +171,8 @@ const App = () => {
     const baselineRef = useRef(false);
     const rebaseline = () => { baselineRef.current = true; setTimeout(() => { baselineRef.current = false; }, 1500); };
     useEffect(() => {
-        const state = { dossiers, supportLogs, coordLogs, schedules, meetings };
-        const setters = { dossiers: setDossiers, supportLogs: setSupportLogs, coordLogs: setCoordLogs, schedules: setSchedules, meetings: setMeetings };
+        const state = { dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs };
+        const setters = { dossiers: setDossiers, supportLogs: setSupportLogs, coordLogs: setCoordLogs, schedules: setSchedules, meetings: setMeetings, legalDocs: setLegalDocs };
         const snap = stampSnapshotRef.current;
         const skip = baselineRef.current || Object.keys(snap).length === 0;
         baselineRef.current = false;
@@ -177,7 +187,7 @@ const App = () => {
             }
             snap[name] = next;
         });
-    }, [dossiers, supportLogs, coordLogs, schedules, meetings]);
+    }, [dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs]);
 
     // Khi chạy dưới Flask: nạp dữ liệu từ máy chủ một lần lúc mở trang.
     useEffect(() => {
@@ -194,6 +204,8 @@ const App = () => {
                 setCoordLogs(pick('coordLogs', coordLogs));
                 setSchedules(pick('schedules', schedules));
                 setMeetings(pick('meetings', meetings));
+                // Máy chủ bản cũ chưa có sổ legalDocs: giữ dữ liệu trình duyệt.
+                setLegalDocs(Array.isArray(s.legalDocs) ? pick('legalDocs', legalDocs) : legalDocs);
                 setServerMode(true);
             } catch (e) {
                 showToast('Không nạp được dữ liệu từ máy chủ, dùng dữ liệu trong trình duyệt: ' + e.message);
@@ -206,7 +218,7 @@ const App = () => {
     // Auto-save (Flask): ghi nhóm nào vừa đổi, gom các thay đổi liên tiếp trong 0,6 giây.
     useEffect(() => {
         if (serverMode !== true) return;
-        const state = { dossiers, supportLogs, coordLogs, schedules, meetings };
+        const state = { dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs };
         Object.entries(state).forEach(([name, items]) => {
             const json = JSON.stringify(items);
             if (lastSyncedRef.current[name] === json) return;
@@ -231,7 +243,7 @@ const App = () => {
                 }
             }, 600);
         });
-    }, [serverMode, dossiers, supportLogs, coordLogs, schedules, meetings]);
+    }, [serverMode, dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs]);
 
     useEffect(() => {
         initGoogleAuth(); // Kích hoạt ngầm thư viện Google khi web tải xong
@@ -242,6 +254,15 @@ const App = () => {
     // nên lần đọc đầu tiên chưa thấy hồ sơ; đến khi nạp xong thì áp dụng (và xóa #dossier khỏi địa chỉ).
     useEffect(() => {
         const applyHash = () => {
+            const lm = window.location.hash.match(/^#legalDoc=(.+)$/);
+            if (lm) {
+                const id = decodeURIComponent(lm[1]);
+                if (!legalDocs.some(d => d.id === id)) return;
+                setFocusLegalDocId(id);
+                setCurrentView('library');
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+                return;
+            }
             const m = window.location.hash.match(/^#dossier=(.+)$/);
             if (!m) return;
             const id = decodeURIComponent(m[1]);
@@ -253,7 +274,7 @@ const App = () => {
         applyHash();
         window.addEventListener('hashchange', applyHash);
         return () => window.removeEventListener('hashchange', applyHash);
-    }, [dossiers]);
+    }, [dossiers, legalDocs]);
 
     useEffect(() => {
         if (timerState.isRunning) {
@@ -411,6 +432,43 @@ const App = () => {
         setConfirmDialog({ isOpen: true, title: 'Xóa cuộc họp?', message: 'Bạn có chắc chắn muốn xóa bản ghi cuộc họp này?', onConfirm: () => { setMeetings(meetings.filter(m => m.id !== id)); showToast('Đã xóa thành công!'); } });
     };
 
+    // Trả về id của văn bản (để màn hình chọn văn bản vừa lưu).
+    const saveLegalDoc = (data, editId = null) => {
+        if (editId) { setLegalDocs(prev => prev.map(d => d.id === editId ? { ...d, ...data } : d)); showToast('Đã cập nhật văn bản!'); return editId; }
+        const id = generateId();
+        setLegalDocs(prev => [{ ...data, id, createdAt: new Date().toISOString() }, ...prev]);
+        showToast('Đã thêm văn bản vào thư viện!');
+        return id;
+    };
+    // Liên kết hồ sơ ↔ văn bản tham khảo, lưu ở hồ sơ (dossier.legalDocIds).
+    const linkDossierLegalDoc = (dossierId, legalDocId, on) => setDossiers(prev => prev.map(d => {
+        if (d.id !== dossierId) return d;
+        const ids = d.legalDocIds || [];
+        if (on === ids.includes(legalDocId)) return d;
+        return { ...d, legalDocIds: on ? [...ids, legalDocId] : ids.filter(x => x !== legalDocId) };
+    }));
+    const [focusLegalDocId, setFocusLegalDocId] = useState(null);
+    const toggleStarLegalDoc = (id) => setLegalDocs(prev => prev.map(d => d.id === id ? { ...d, starred: !d.starred } : d));
+    const requestDeleteLegalDoc = (doc, after) => {
+        const files = doc.files || [];
+        const withFiles = serverMode === true && files.length > 0;
+        setConfirmDialog({
+            isOpen: true, title: 'Xóa văn bản tham khảo?',
+            message: `Xóa "${doc.number || doc.summary}" khỏi thư viện?${withFiles ? `\n${files.length} file kèm theo cũng bị xóa khỏi thư mục.` : ''} Không thể hoàn tác.`,
+            onConfirm: async () => {
+                setLegalDocs(prev => prev.filter(d => d.id !== doc.id));
+                setDossiers(prev => prev.map(d => (d.legalDocIds || []).includes(doc.id) ? { ...d, legalDocIds: d.legalDocIds.filter(x => x !== doc.id) } : d));
+                after?.();
+                if (withFiles) {
+                    const failed = [];
+                    for (const f of files) { try { await deleteLibraryFile(f.path); } catch (e) { failed.push(f.fileName); } }
+                    if (failed.length) alert(`Không xóa được file: ${failed.join(', ')}`);
+                }
+                showToast('Đã xóa văn bản!');
+            },
+        });
+    };
+
     // Gộp bản sao lưu vào dữ liệu hiện có theo id thay vì ghi đè — mục chưa có trong bản sao lưu vẫn được giữ lại.
     // Trả về thống kê cho danh sách hồ sơ.
     const mergeBackupData = (data) => {
@@ -425,11 +483,12 @@ const App = () => {
         if (data.coordLogs) setCoordLogs(mergeById(coordLogs, data.coordLogs, [], { prepend: true }).items);
         if (data.schedules) setSchedules(mergeById(schedules, data.schedules).items);
         if (data.meetings) setMeetings(mergeById(meetings, data.meetings, [], { prepend: true }).items);
+        if (data.legalDocs) setLegalDocs(mergeById(legalDocs, data.legalDocs, [], { prepend: true }).items);
         return { ...d, supportAdded: sp.added, supportInBackup: incomingSupport ? incomingSupport.length : 0 };
     };
 
     // --- Đồng bộ Google Drive: luôn so sánh hai bên trước khi ghi, để lưu từ nhiều máy không làm mất dữ liệu ---
-    const localLists = () => ({ dossiers, supportLogs, coordLogs, schedules, meetings });
+    const localLists = () => ({ dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs });
     // Nhóm nào bản trên Drive không có thì coi như giống máy này (không so sánh, không thay thế).
     const remoteLists = (data, local) => ({
         dossiers: Array.isArray(data.dossiers) ? data.dossiers : local.dossiers,
@@ -437,11 +496,12 @@ const App = () => {
         coordLogs: Array.isArray(data.coordLogs) ? data.coordLogs : local.coordLogs,
         schedules: Array.isArray(data.schedules) ? data.schedules : local.schedules,
         meetings: Array.isArray(data.meetings) ? data.meetings : local.meetings,
+        legalDocs: Array.isArray(data.legalDocs) ? data.legalDocs : local.legalDocs,
     });
     const applyLists = (lists) => {
         rebaseline();
         setDossiers(lists.dossiers); setSupportLogs(lists.supportLogs); setCoordLogs(lists.coordLogs);
-        setSchedules(lists.schedules); setMeetings(lists.meetings);
+        setSchedules(lists.schedules); setMeetings(lists.meetings); setLegalDocs(lists.legalDocs);
         setActiveDossierId(cur => (lists.dossiers.some(d => d.id === cur) ? cur : null));
     };
     const readLocalName = () => { try { return localStorage.getItem('tlcv_ten_may') || ''; } catch (e) { return ''; } };
@@ -503,7 +563,7 @@ const App = () => {
     };
 
     const handleBackup = () => {
-        const payload = { dossiers, supportLogs, coordLogs, schedules, meetings, version: 2 };
+        const payload = { dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs, version: 2 };
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload));
         const downloadAnchorNode = document.createElement('a'); downloadAnchorNode.setAttribute("href", dataStr); downloadAnchorNode.setAttribute("download", `Backup_QLCV_${new Date().toISOString().split('T')[0]}.json`);
         document.body.appendChild(downloadAnchorNode); downloadAnchorNode.click(); downloadAnchorNode.remove();
@@ -731,12 +791,14 @@ const App = () => {
                     {serverMode === true && <div className="text-[10px] text-emerald-600 leading-none" title="Dữ liệu được lưu vào dossiers.json và data.json trên máy chạy Flask">● Đang lưu trên máy chủ</div>}
                 </div>
                 <nav className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto">
-                    {NAV_ITEMS.map(({ view, label, Icon, on, off, icon }) => {
+                    {NAV_ITEMS.map(({ view, label, short, Icon, on, off, icon }) => {
                         const current = currentView === 'detail' ? (activeDossier?.status === 'archived' ? 'archive' : 'workspace') : currentView;
+                        const active = current === view;
                         return (
-                            <button key={view} onClick={() => setCurrentView(view)} title={label}
-                                className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${current === view ? on : off}`}>
-                                <Icon className={`w-[18px] h-[18px] ${icon}`} /><span className="hidden xl:inline">{label}</span>
+                            <button key={view} onClick={() => setCurrentView(view)} title={label} aria-current={active ? 'page' : undefined}
+                                className={`shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[3.9rem] px-2 py-1 rounded-lg transition-colors ${active ? on : off}`}>
+                                <Icon className={`w-[18px] h-[18px] ${icon}`} />
+                                <span className="text-[11px] leading-none whitespace-nowrap">{short}</span>
                             </button>
                         );
                     })}
@@ -746,7 +808,7 @@ const App = () => {
                         <button onClick={() => setTreeOpen(true)} title="Mở danh sách hồ sơ" className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-600 hover:text-brand-600 hover:bg-slate-50 border border-slate-200 rounded-lg"><IconFolder className="w-4 h-4" /><span className="hidden sm:inline">Danh sách hồ sơ</span></button>
                     )}
                     <button onClick={() => setIsSyncModalOpen(true)} title="Đồng bộ Google Drive, sao lưu, phục hồi, import" className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 border border-slate-200 rounded-lg"><IconSave className="w-4 h-4" /><span className="hidden lg:inline">Đồng bộ & Sao lưu</span></button>
-                    <button onClick={() => setIsCreateModalOpen(true)} className="flex items-center gap-2 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-sm font-medium shadow-sm"><IconPlus className="w-4 h-4" /><span className="hidden lg:inline">Tạo hồ sơ</span></button>
+                    <button onClick={() => setIsCreateModalOpen(true)} title="Tạo hồ sơ công việc mới (không phải thêm văn bản tham khảo)" className="flex items-center gap-2 px-3 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-sm font-medium shadow-sm"><IconPlus className="w-4 h-4" /><span className="hidden md:inline">Tạo hồ sơ</span></button>
                 </div>
             </header>
 
@@ -843,6 +905,20 @@ const App = () => {
                         />
                     )}
 
+                    {currentView === 'library' && (
+                        <LibraryView
+                            legalDocs={legalDocs}
+                            dossiers={dossiers}
+                            linkDossier={linkDossierLegalDoc}
+                            focusId={focusLegalDocId}
+                            serverMode={serverMode === true}
+                            saveLegalDoc={saveLegalDoc}
+                            requestDeleteLegalDoc={requestDeleteLegalDoc}
+                            toggleStarLegalDoc={toggleStarLegalDoc}
+                            showToast={showToast}
+                        />
+                    )}
+
                     {currentView === 'planner' && (
                         <PlannerView
                             currentWeekStart={currentWeekStart}
@@ -871,6 +947,8 @@ const App = () => {
                             treeOpen={treeOpen}
                             serverMode={serverMode}
                             showToast={showToast}
+                            legalDocs={legalDocs}
+                            linkDossierLegalDoc={linkDossierLegalDoc}
                         />
                     )}
                 </div>

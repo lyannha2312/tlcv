@@ -55,6 +55,7 @@ Giao diện cảnh báo khi tên file hoặc đường dẫn quá dài.
 - **Quản lý tài liệu:** icon theo loại file (PDF đỏ, Word xanh dương, Excel xanh lá...), mỗi file một dòng, bấm để xem ở khung đọc bên phải (PDF và ảnh xem trực tiếp; Word, Excel mở trên Drive hoặc tải xuống), tải lên, xóa, Làm mới. Link Google Drive lưu trong ô "Đường dẫn file" của mốc mở được bằng một nút.
 - **Cảnh báo khi đóng hồ sơ** mà thư mục thiếu file ở `1_Chỉ đạo` hoặc `3_Triển khai` (không chặn).
 - **Kho hồ sơ:** tìm kiếm, lọc theo chuyên đề, trạng thái, khoảng ngày; cây hồ sơ bên trái theo chuyên đề.
+- **Văn bản tham khảo:** kho văn bản quy phạm pháp luật thu nhỏ do người dùng tự cập nhật. Mỗi văn bản có số ký hiệu, loại, cơ quan ban hành, người ký, ngày ban hành/hiệu lực, tình trạng hiệu lực, trích yếu, **nhiều chuyên mục**, ghi chú nội dung chính, văn bản liên quan, link ngoài, file đính kèm, đánh dấu "Thường dùng". Lọc theo chuyên mục, loại, cơ quan, năm, tình trạng; tìm không dấu (vd. `nd 13 2023`); xem PDF ngay bên phải; xuất Excel. File lưu ở `{kho}/Văn bản tham khảo/{Loại văn bản}/`; file chép thẳng vào thư mục này được báo "chưa có thông tin" để nhập. **File văn bản pháp luật chỉ lưu ở đây** (văn bản cũ có sẵn trong hồ sơ thì chép sang, chấp nhận trùng). Một văn bản liên quan nhiều hồ sơ: hồ sơ lưu liên kết (`legalDocIds`) và có mục "Văn bản pháp luật liên quan" (xem file ngay trong khung đọc của hồ sơ hoặc mở ở tab Văn bản tham khảo `#legalDoc=<id>`); văn bản hiện danh sách hồ sơ liên quan (đã liên kết + hồ sơ cũ cùng số ký hiệu), mở ở tab mới `#dossier=<id>`.
 - **Các sổ ghi chép:** Hỗ trợ (chọn loại DNIS / Mail công vụ / QLVB V3), nhiệm vụ phối hợp, cuộc họp; **Kế hoạch tuần** tự tổng hợp hoạt động từ dữ liệu có sẵn.
 - **Đồng bộ và sao lưu:** lưu/tải Google Drive (`QLCV_Cloud_Backup.json`), sao lưu, phục hồi, import hồ sơ từ file (có mật khẩu xác nhận).
 
@@ -88,7 +89,7 @@ _QLCV_Merged/
     └── .env.example             mẫu biến môi trường
 ```
 
-**API chính của Flask:** `/api/dossiers` (đọc, ghi cả danh sách; ghi có kiểm tra tên thư mục và tự chuyển thư mục), `/api/data/...` (các sổ), `/api/ho_so/<thư mục>/files|upload|open_folder|create_category`, `/api/ho_so/<thư mục>/pdf/<nhóm>/<file>` (xóa), `/static/ho-so/...` (xem file; chỉ phục vụ file nằm trong kho).
+**API chính của Flask:** `/api/dossiers` (đọc, ghi cả danh sách; ghi có kiểm tra tên thư mục và tự chuyển thư mục), `/api/data/...` (các sổ, gồm cả `legalDocs`), `/api/thu_vien/files|upload|file|open_folder|copy_from_dossier` và `/static/thu-vien/...` (thư viện văn bản tham khảo), `/api/ho_so/<thư mục>/files|upload|open_folder|create_category`, `/api/ho_so/<thư mục>/pdf/<nhóm>/<file>` (xóa), `/static/ho-so/...` (xem file; chỉ phục vụ file nằm trong kho).
 
 **Dữ liệu một hồ sơ** (`dossiers.json`): `id`, `status` (active/archived), `title`, `category`, `priority`, `deadline`, `createdAt`, `closedAt`, `originalDoc {number, date, summary, sender, content}`, `relatedDocs []` (mốc: `type` document/progress, `docType`, `number`, `date`, `sender`, `content`, `note`, `fileName`, `filePath`, `consultDeadline`), `tasks []`, `finalResult`, `note`, `folderPath`, `storagePath`.
 
@@ -109,7 +110,7 @@ Biến môi trường để chạy bản thử tách khỏi dữ liệu thật: 
 
 | File | Nội dung |
 |---|---|
-| `backend/config.json` | `HOSO_ROOT` (thư mục kho), `DRIVE_PREFIX` (đường dẫn kho khi xem qua Drive, để tính độ dài), `HOST` (mặc định `127.0.0.1`) |
+| `backend/config.json` | `HOSO_ROOT` (thư mục kho), `THU_VIEN_ROOT` (tùy chọn, mặc định `{HOSO_ROOT}/Văn bản tham khảo`), `DRIVE_PREFIX` (đường dẫn kho khi xem qua Drive, để tính độ dài), `HOST` (mặc định `127.0.0.1`) |
 | `backend/dossiers.json`, `data.json` | Dữ liệu hồ sơ và các sổ. Mỗi lần ghi tự sao lưu vào `backups/` (giữ 10 bản) |
 | `frontend/.env.local` | `VITE_APP_PASSWORD` cho bản chạy trên máy |
 | `frontend/.env.pages.local` | `VITE_APP_PASSWORD` riêng cho trang Pages (gói Pages là JS công khai, **không** dùng mật khẩu máy) |

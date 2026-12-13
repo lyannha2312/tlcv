@@ -8,6 +8,7 @@ export const COLLECTIONS = [
     { key: 'coordLogs', label: 'Phối hợp', nested: [], prepend: true },
     { key: 'schedules', label: 'Lịch công tác', nested: [], prepend: false },
     { key: 'meetings', label: 'Cuộc họp', nested: [], prepend: true },
+    { key: 'legalDocs', label: 'Văn bản tham khảo', nested: [], prepend: true },
 ];
 
 const list = (x) => (Array.isArray(x) ? x.filter(r => r && r.id) : []);
@@ -23,8 +24,8 @@ const stable = (v) => {
 export const contentKey = ({ updatedAt, ...rest }) => stable(rest);
 
 export const recordTitle = (r) => {
-    const text = r.title || r.content || r.unit || r.id;
-    const date = (r.date || r.originalDoc?.date || '').slice(0, 10).split('-').reverse().join('/');
+    const text = r.title || r.content || (r.summary !== undefined && [r.number, r.summary].filter(Boolean).join(' – ')) || r.unit || r.id;
+    const date = (r.date || r.issueDate || r.originalDoc?.date || '').slice(0, 10).split('-').reverse().join('/');
     return `${date ? date + ' · ' : ''}${String(text).replace(/\s+/g, ' ').slice(0, 90)}`;
 };
 
@@ -51,7 +52,7 @@ export const lastEdit = (data) => {
     return best;
 };
 
-// local, remote: { dossiers, supportLogs, coordLogs, schedules, meetings }
+// local, remote: { dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs }
 export const compareData = (local, remote) => COLLECTIONS.map(({ key, label }) => {
     const l = list(local?.[key]), r = list(remote?.[key]);
     const lm = new Map(l.map(x => [x.id, x])), rm = new Map(r.map(x => [x.id, x]));

@@ -70,8 +70,8 @@ const MeetingsView = ({
                                     </td>
                                     <td className="p-3 text-center">
                                         <div className="flex justify-center gap-1">
-                                            <button onClick={() => setMeetingModalConfig({ isOpen: true, data: meeting })} className="p-1.5 text-slate-400 hover:text-teal-600 hover:bg-teal-100 rounded"><IconEdit className="w-4 h-4"/></button>
-                                            <button onClick={() => requestDeleteMeeting(meeting.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-100 rounded"><IconTrash className="w-4 h-4"/></button>
+                                            <button onClick={() => setMeetingModalConfig({ isOpen: true, data: meeting })} className="btn-act btn-edit" title="Sửa"><IconEdit className="w-3.5 h-3.5"/> Sửa</button>
+                                            <button onClick={() => requestDeleteMeeting(meeting.id)} className="btn-act btn-delete" title="Xóa"><IconTrash className="w-3.5 h-3.5"/> Xóa</button>
                                         </div>
                                     </td>
                                 </tr>

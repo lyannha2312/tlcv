@@ -97,6 +97,8 @@ def main():
     root_extras = []     # thứ lạ ở gốc kho
     for name in sorted(os.listdir(root)):
         p = os.path.join(root, name)
+        if name == "Văn bản tham khảo":
+            continue  # thư viện văn bản tham khảo, không phải hồ sơ
         if name not in YEAR_DIRS:
             root_extras.append((name, "thư mục" if os.path.isdir(p) else "file"))
             continue

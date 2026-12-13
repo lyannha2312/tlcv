@@ -7,3 +7,9 @@ body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f17
 ::-webkit-scrollbar-track { background: #f1f5f9; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+/* Kiểu nút dùng chung cho Sửa / Mở thư mục / Xóa: chỉ ghép các màu đã có sẵn trong Tailwind và tailwind.config.js (không có mã màu riêng) */
+.btn-act { @apply inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap text-xs font-medium px-2.5 py-1 border rounded-lg transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2; }
+.btn-act-lg { @apply text-sm gap-1.5 px-3 py-1.5; }
+.btn-edit   { @apply text-brand-700 bg-brand-50 border-brand-100 hover:bg-brand-100; }
+.btn-folder { @apply text-amber-800 bg-amber-50 border-amber-300 hover:bg-amber-100; }
+.btn-delete { @apply text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100; }

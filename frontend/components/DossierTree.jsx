@@ -81,7 +81,7 @@ const DossierTree = ({ dossiers, activeDossierId, onSelect, onEdit, onCollapse }
                                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${color.dot || 'bg-brand-500'}`}></span>
                                             <span className={`line-clamp-2 leading-snug ${urgent ? 'font-semibold' : ''}`}>{d.title}</span>
                                         </span>
-                                        <button onClick={() => onEdit(d)} title="Chỉnh sửa hồ sơ" className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-brand-600 shrink-0"><IconEdit className="w-3.5 h-3.5" /></button>
+                                        <button onClick={() => onEdit(d)} title="Chỉnh sửa hồ sơ" className="btn-act btn-edit opacity-0 group-hover:opacity-100 focus:opacity-100 !px-1.5 !py-0.5 !text-[11px]"><IconEdit className="w-3 h-3" /> Sửa</button>
                                     </div>
                                 );
                             })}

@@ -180,17 +180,17 @@ const ArchiveView = ({
                                         <button
                                             onClick={e => { e.stopPropagation(); openDossierFolder(dossier.folderPath, serverMode === true); }}
                                             title="Mở thư mục hồ sơ trên máy"
-                                            className="ml-auto flex items-center gap-1 font-medium text-slate-500 hover:text-brand-600 hover:bg-brand-50 px-2 py-1 rounded transition-colors"
+                                            className="btn-act btn-folder ml-auto"
                                         >
-                                            <IconFolder className="w-3.5 h-3.5"/>
+                                            <IconFolder className="w-3.5 h-3.5"/> Mở thư mục
                                         </button>
                                     )}
                                     <button
                                         onClick={e => { e.stopPropagation(); requestDeleteDossier(dossier); }}
                                         title="Xóa hồ sơ"
-                                        className={`${dossier.folderPath ? '' : 'ml-auto '}flex items-center gap-1 font-medium text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-2 py-1 rounded transition-colors`}
+                                        className={`btn-act btn-delete${dossier.folderPath ? '' : ' ml-auto'}`}
                                     >
-                                        <IconTrash className="w-3.5 h-3.5"/> 
+                                        <IconTrash className="w-3.5 h-3.5"/> Xóa
                                     </button>
                                 </div>
                             </div>

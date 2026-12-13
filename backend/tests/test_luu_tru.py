@@ -71,6 +71,24 @@ class LuuTruTest(unittest.TestCase):
         self.assertEqual(self.put([d]).status_code, 200)
         self.assertEqual(self.saved()["a"]["storagePath"], "2026/GÓP Ý/f1")
 
+    # --- chép file hồ sơ sang Văn bản tham khảo ---
+    def test_chep_file_ho_so_sang_thu_vien_giu_nguyen_ban_goc(self):
+        self.put([make_dossier("a", "f1")])
+        self.write("2026/GÓP Ý/f1/1_Chỉ đạo/33-QD.pdf", "pdf")
+        body = {"dossierId": "a", "category": "1_Chỉ đạo", "fileName": "33-QD.pdf", "folder": "Quyết định"}
+        out = self.client.post("/api/thu_vien/copy_from_dossier", json=body).get_json()
+        self.assertEqual(out["path"], "Quyết định/33-QD.pdf")
+        self.assertTrue(os.path.isfile(self.path("Văn bản tham khảo", "Quyết định", "33-QD.pdf")))
+        self.assertTrue(os.path.isfile(self.path("2026", "GÓP Ý", "f1", "1_Chỉ đạo", "33-QD.pdf")))
+        self.assertEqual(self.client.post("/api/thu_vien/copy_from_dossier", json=body).get_json()["fileName"], "33-QD(1).pdf")
+        renamed = self.client.post("/api/thu_vien/copy_from_dossier", json=dict(body, newName="2026-06-30_33-2026-QD-TTg_danh-muc-ai.pdf")).get_json()
+        self.assertEqual(renamed["path"], "Quyết định/2026-06-30_33-2026-QD-TTg_danh-muc-ai.pdf")
+        noext = self.client.post("/api/thu_vien/copy_from_dossier", json=dict(body, newName="a*b?c")).get_json()
+        self.assertEqual(noext["fileName"], "abc.pdf")
+        bad = dict(body, fileName="../../../../x.pdf")
+        self.assertEqual(self.client.post("/api/thu_vien/copy_from_dossier", json=bad).status_code, 404)
+        self.assertEqual(self.client.post("/api/thu_vien/copy_from_dossier", json=dict(body, dossierId="khong-co")).status_code, 404)
+
     # --- đổi chuyên đề / tên thì thư mục đi theo ---
     def test_doi_chuyen_de_thi_chuyen_thu_muc(self):
         self.put([make_dossier("a", "f1")])

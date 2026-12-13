@@ -249,8 +249,8 @@ Ghi chú: ${m.dayNotes[dateStr]}` : ''}`, source: `${meetingKind(m)}${meetingDay
                                                     )}
                                                     {item.type === 'schedule' && (
                                                         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                                                            <button onClick={() => setScheduleModalConfig({ isOpen: true, data: item.data, targetDate: dateStr })} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Sửa"><IconEdit className="w-3.5 h-3.5"/></button>
-                                                            <button onClick={() => requestDeleteSchedule(item.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Xóa"><IconTrash className="w-3.5 h-3.5"/></button>
+                                                            <button onClick={() => setScheduleModalConfig({ isOpen: true, data: item.data, targetDate: dateStr })} className="btn-act btn-edit" title="Sửa"><IconEdit className="w-3.5 h-3.5"/> Sửa</button>
+                                                            <button onClick={() => requestDeleteSchedule(item.id)} className="btn-act btn-delete" title="Xóa"><IconTrash className="w-3.5 h-3.5"/> Xóa</button>
                                                         </div>
                                                     )}
                                                 </div>
