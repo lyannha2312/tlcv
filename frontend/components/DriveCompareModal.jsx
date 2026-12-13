@@ -5,7 +5,7 @@ import { defaultChoices, recordTitle, fmtTime } from '../driveCompare.js';
 const FIELD_LABELS = {
     title: 'tiêu đề', category: 'chuyên đề', priority: 'mức ưu tiên', deadline: 'hạn', status: 'trạng thái', folderPath: 'thư mục',
     originalDoc: 'văn bản gốc', relatedDocs: 'các mốc xử lý', tasks: 'task nhỏ', finalResult: 'kết quả cuối', closedAt: 'ngày đóng', note: 'ghi chú',
-    content: 'nội dung', unit: 'đơn vị', date: 'ngày', location: 'địa điểm', notes: 'ghi chú', result: 'kết quả', host: 'chủ trì', docRef: 'văn bản căn cứ',
+    content: 'nội dung', unit: 'đơn vị', date: 'ngày', location: 'địa điểm', notes: 'ghi chú', result: 'kết quả', host: 'chủ trì', docRef: 'văn bản căn cứ', mode: 'hình thức họp', platform: 'phần mềm họp',
     contact: 'liên hệ', type: 'loại',
     number: 'số ký hiệu', docType: 'loại văn bản', issuer: 'cơ quan ban hành', signer: 'người ký', issueDate: 'ngày ban hành',
     effectiveDate: 'ngày hiệu lực', summary: 'trích yếu', topics: 'chuyên mục', related: 'văn bản liên quan', link: 'đường link', files: 'file', starred: 'thường dùng', legalDocIds: 'văn bản pháp luật liên quan', amendments: 'văn bản sửa đổi/thay thế',

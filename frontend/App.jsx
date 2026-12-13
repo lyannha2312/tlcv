@@ -900,6 +900,8 @@ const App = () => {
                     {currentView === 'meetings' && (
                         <MeetingsView
                             meetings={meetings}
+                            serverMode={serverMode}
+                            saveMeeting={saveMeeting}
                             setMeetingModalConfig={setMeetingModalConfig}
                             requestDeleteMeeting={requestDeleteMeeting}
                         />

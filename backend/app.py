@@ -16,6 +16,7 @@ import functools
 import json
 import mimetypes
 import os
+import unicodedata
 import shutil
 import threading
 import time
@@ -988,6 +989,65 @@ def api_library_open_folder():
     try:
         import subprocess
         subprocess.Popen(["explorer.exe", os.path.normpath(target)])
+        return jsonify({"ok": True})
+    except Exception as e:
+        return jsonify({"error": f"Không mở được thư mục: {e}"}), 500
+
+
+# ---- Thư mục tài liệu của cuộc họp / tập huấn: {HOSO_ROOT}/{năm}/{TẬP HUẤN | HỌP | CÔNG TÁC}/{tên} ----
+MEETING_DIRS = ("TẬP HUẤN", "HỌP", "CÔNG TÁC")
+
+
+def meeting_folder_path(rel):
+    """Đường dẫn thật của thư mục cuộc họp (rel = "2026/TẬP HUẤN/ten"), hoặc None nếu rel không đúng dạng."""
+    parts = str(rel or "").replace("\\", "/").split("/")
+    if len(parts) != 3 or not (len(parts[0]) == 4 and parts[0].isdigit()):
+        return None
+    if unicodedata.normalize("NFC", parts[1]) not in MEETING_DIRS:
+        return None
+    name = parts[2]
+    if not name or name != name.strip().strip(".") or any(c in FORBIDDEN_NAME_CHARS for c in name):
+        return None
+    full = os.path.join(HOSO_ROOT, *parts)
+    root = os.path.realpath(HOSO_ROOT)
+    return full if os.path.commonpath([root, os.path.realpath(full)]) == root else None
+
+
+@app.route("/api/hop/thu_muc", methods=["GET"])
+def api_meeting_folders():
+    """Các thư mục tài liệu đã có, kèm tên file bên trong để giao diện tự khớp theo số văn bản."""
+    out = []
+    years = sorted(os.listdir(HOSO_ROOT), reverse=True) if os.path.isdir(HOSO_ROOT) else []
+    for year in years:
+        year_dir = os.path.join(HOSO_ROOT, year)
+        if not (len(year) == 4 and year.isdigit() and os.path.isdir(year_dir)):
+            continue
+        for topic in sorted(os.listdir(year_dir)):
+            topic_dir = os.path.join(year_dir, topic)
+            if unicodedata.normalize("NFC", topic) not in MEETING_DIRS or not os.path.isdir(topic_dir):
+                continue
+            for name in sorted(os.listdir(topic_dir), reverse=True):
+                folder = os.path.join(topic_dir, name)
+                if not os.path.isdir(folder):
+                    continue
+                files = [f for f in sorted(os.listdir(folder)) if not is_junk_file(f)]
+                out.append({"path": f"{year}/{topic}/{name}", "name": name, "files": files[:60]})
+    return jsonify({"folders": out})
+
+
+@app.route("/api/hop/open_folder", methods=["POST"])
+def api_meeting_open_folder():
+    body = request.get_json(silent=True) or {}
+    full = meeting_folder_path(body.get("path"))
+    if not full:
+        return jsonify({"error": "Đường dẫn không hợp lệ"}), 400
+    if body.get("create"):
+        os.makedirs(full, exist_ok=True)
+    if not os.path.isdir(full):
+        return jsonify({"error": "Không tìm thấy thư mục (có thể đã đổi tên). Hãy chọn lại thư mục."}), 404
+    try:
+        import subprocess
+        subprocess.Popen(["explorer.exe", os.path.normpath(full)])
         return jsonify({"ok": True})
     except Exception as e:
         return jsonify({"error": f"Không mở được thư mục: {e}"}), 500

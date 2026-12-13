@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { formatDate, SUPPORT_TYPES, getSupportType } from '../helpers.js';
-import { IconLifeBuoy, IconPlus, IconEdit, IconTrash, IconTag, IconFileText, IconCheckCircle } from '../Icons.jsx';
+import { IconLifeBuoy, IconSearch, IconX, IconPlus, IconEdit, IconTrash, IconTag, IconFileText, IconCheckCircle } from '../Icons.jsx';
+import { foldText } from '../library.js';
 
 const STATUS_STYLE = {
     'Hoàn thành': 'bg-emerald-50 text-emerald-600 border-emerald-200',
@@ -19,7 +20,22 @@ const SupportView = ({
     setIsCreateModalOpen,
 }) => {
     const [filter, setFilter] = useState('ALL');
-    const shown = supportLogs.filter(l => filter === 'ALL' || (l.type || 'DNIS') === filter);
+    const [query, setQuery] = useState('');
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const inTab = supportLogs.filter(l => filter === 'ALL' || (l.type || 'DNIS') === filter);
+    // Tìm không phân biệt dấu trong đơn vị, người liên hệ, nội dung, email, số văn bản; mọi từ gõ vào đều phải có.
+    const words = foldText(query).split(/\s+/).filter(Boolean);
+    const shown = inTab.filter(l => {
+        const day = (l.date || l.createdAt || '').slice(0, 10);
+        if (dateFrom && !(day && day >= dateFrom)) return false;
+        if (dateTo && !(day && day <= dateTo)) return false;
+        if (!words.length) return true;
+        const text = foldText([l.unit, l.contact, l.content, l.email, l.docNumber].filter(Boolean).join(' '));
+        return words.every(w => text.includes(w));
+    });
+    const searching = !!(query || dateFrom || dateTo);
+    const clearSearch = () => { setQuery(''); setDateFrom(''); setDateTo(''); };
     // Sắp xếp theo thời gian mới nhất lên đầu, không phụ thuộc thứ tự lưu (tránh mục gộp từ sao lưu bị đẩy xuống cuối).
     const sortedLogs = [...shown].sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
     const countOf = (key) => supportLogs.filter(l => (l.type || 'DNIS') === key).length;
@@ -47,60 +63,81 @@ const SupportView = ({
                 ))}
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-12">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-sm min-w-[900px]">
-                        <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                                <th className="p-3 pl-5 font-semibold w-40">Thời gian & Trạng thái</th>
-                                <th className="p-3 font-semibold w-1/5">Loại / Đơn vị</th>
-                                <th className="p-3 font-semibold w-1/3">Nội dung yêu cầu</th>
-                                <th className="p-3 font-semibold">Thông tin kèm theo</th>
-                                <th className="p-3 font-semibold text-center w-20">Tùy chỉnh</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {sortedLogs.length === 0 && <tr><td colSpan="5" className="p-8 text-center text-slate-400">Chưa có yêu cầu hỗ trợ nào.</td></tr>}
-                            {sortedLogs.map(log => {
-                                const t = getSupportType(log.type || 'DNIS');
-                                const isMail = t.key === 'MAIL CÔNG VỤ';
-                                return (
-                                    <tr key={log.id} className={`${t.hoverRow} group align-top`}>
-                                        <td className="p-3 pl-5">
-                                            <div className="font-semibold text-slate-800">{formatDate(log.date)}</div>
-                                            <div className={`mt-1.5 text-[10px] uppercase font-bold inline-block px-2 py-0.5 rounded-full border ${STATUS_STYLE[log.status] || 'bg-slate-100 text-slate-500 border-slate-200'}`}>{log.status}</div>
-                                        </td>
-                                        <td className="p-3">
-                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide border ${t.badge}`}>{t.label}</span>
-                                            <div className={`font-bold mt-1.5 ${t.text}`}>{log.unit}</div>
-                                            {!isMail && <div className="text-slate-500 text-xs mt-1">LH: {log.contact || 'Không có'}</div>}
-                                        </td>
-                                        <td className="p-3 text-slate-700">{log.content}</td>
-                                        <td className="p-3 text-slate-600">
-                                            {isMail ? (
-                                                <>
-                                                    <div className="font-medium">{log.email || '-'}</div>
-                                                    <div className="text-slate-500 text-xs mt-1">Pass: <span className="font-mono bg-slate-100 px-1 rounded">{log.password || '***'}</span></div>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    {log.docNumber ? <div className="font-medium">{log.docNumber}</div> : '-'}
-                                                    {log.docDate && <div className="text-xs text-slate-400 mt-0.5">Ngày: {log.docDate.split('-').reverse().join('/')}</div>}
-                                                </>
-                                            )}
-                                        </td>
-                                        <td className="p-3 text-center">
-                                            <div className="flex justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-1">
-                                                <button onClick={() => setSupportLogModalConfig({ isOpen: true, data: log })} className="btn-act btn-edit" title="Sửa"><IconEdit className="w-3.5 h-3.5"/> Sửa</button>
-                                                <button onClick={() => requestDeleteSupportLog(log.id)} className="btn-act btn-delete" title="Xóa"><IconTrash className="w-3.5 h-3.5"/> Xóa</button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
+            {/* Tìm và lọc trong danh sách yêu cầu */}
+            <div className="flex flex-wrap items-center gap-2 mb-3 text-xs text-slate-600">
+                <div className="relative flex-1 min-w-[16rem]">
+                    <IconSearch className="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm theo đơn vị, tên cán bộ, nội dung… (gõ không dấu cũng được)"
+                        className="w-full pl-8 pr-8 py-1.5 text-xs bg-white border border-slate-200 rounded-lg placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+                    {query && <button onClick={() => setQuery('')} title="Xóa chữ đang tìm" className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"><IconX className="w-3.5 h-3.5" /></button>}
                 </div>
+                <label className="flex items-center gap-1.5">Từ ngày
+                    <input type="date" value={dateFrom} max={dateTo || undefined} onChange={e => setDateFrom(e.target.value)} className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs" />
+                </label>
+                <label className="flex items-center gap-1.5">đến ngày
+                    <input type="date" value={dateTo} min={dateFrom || undefined} onChange={e => setDateTo(e.target.value)} className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs" />
+                </label>
+            </div>
+            <div className="flex items-center justify-between text-xs text-slate-600 mb-2">
+                <span>Hiển thị <b className="text-slate-800">{shown.length}/{inTab.length}</b> yêu cầu</span>
+                {searching && <button onClick={clearSearch} className="text-brand-700 font-medium hover:underline">Bỏ tìm và lọc ngày</button>}
+            </div>
+
+            {/* Không bọc bằng overflow để hàng tiêu đề ghim được khi cuộn */}
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mb-12">
+                <table className="w-full table-fixed text-left border-separate border-spacing-0 text-xs">
+                    <thead>
+                        <tr className="text-slate-700">
+                            <th className="sticky -top-2 z-10 bg-slate-50 border-b border-slate-200 p-3 text-sm font-bold whitespace-nowrap pl-4 w-52 rounded-tl-2xl">Thời gian & Trạng thái</th>
+                            <th className="sticky -top-2 z-10 bg-slate-50 border-b border-slate-200 p-3 text-sm font-bold whitespace-nowrap w-[22%]">Loại / Đơn vị</th>
+                            <th className="sticky -top-2 z-10 bg-slate-50 border-b border-slate-200 p-3 text-sm font-bold whitespace-nowrap">Nội dung yêu cầu</th>
+                            <th className="sticky -top-2 z-10 bg-slate-50 border-b border-slate-200 p-3 text-sm font-bold whitespace-nowrap text-center w-40 rounded-tr-2xl">Tùy chỉnh</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {sortedLogs.length === 0 && <tr><td colSpan="4" className="p-8 text-center text-slate-500">{searching ? 'Không có yêu cầu nào khớp.' : 'Chưa có yêu cầu hỗ trợ nào.'}</td></tr>}
+                        {sortedLogs.map(log => {
+                            const t = getSupportType(log.type || 'DNIS');
+                            const isMail = t.key === 'MAIL CÔNG VỤ';
+                            const cell = 'p-3 border-b border-slate-100 align-top break-words';
+                            return (
+                                <tr key={log.id} className={t.hoverRow}>
+                                    <td className={`${cell} pl-4`}>
+                                        <div className="font-semibold text-slate-800 whitespace-nowrap">{formatDate(log.date)}</div>
+                                        <div className={`mt-1.5 whitespace-nowrap text-[10px] uppercase font-bold inline-block px-2 py-0.5 rounded-full border ${STATUS_STYLE[log.status] || 'bg-slate-100 text-slate-600 border-slate-200'}`}>{log.status}</div>
+                                    </td>
+                                    <td className={cell}>
+                                        <span className={`whitespace-nowrap text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wide border ${t.badge}`}>{t.label}</span>
+                                        <div className={`font-bold mt-1.5 ${t.text}`}>{log.unit}</div>
+                                        {!isMail && <div className="text-slate-600 mt-1">LH: {log.contact || 'Không có'}</div>}
+                                    </td>
+                                    <td className={`${cell} text-slate-700`}>
+                                        <div className="whitespace-pre-line">{log.content}</div>
+                                        {/* Thông tin kèm theo: chỉ hiện khi có */}
+                                        {isMail && (log.email || log.password) && (
+                                            <div className="mt-1.5 text-slate-600">
+                                                {log.email && <span className="font-medium mr-3 break-all">{log.email}</span>}
+                                                {log.password && <span>Pass: <span className="font-mono bg-slate-100 px-1 rounded">{log.password}</span></span>}
+                                            </div>
+                                        )}
+                                        {!isMail && (log.docNumber || log.docDate) && (
+                                            <div className="mt-1.5 text-slate-600">
+                                                {log.docNumber && <span className="font-medium mr-2">VB: {log.docNumber}</span>}
+                                                {log.docDate && <span>Ngày: {log.docDate.split('-').reverse().join('/')}</span>}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td className={cell}>
+                                        <div className="flex justify-center gap-1">
+                                            <button onClick={() => setSupportLogModalConfig({ isOpen: true, data: log })} className="btn-act btn-edit !px-2 !text-[11px]" title="Sửa"><IconEdit className="w-3 h-3"/> Sửa</button>
+                                            <button onClick={() => requestDeleteSupportLog(log.id)} className="btn-act btn-delete !px-2 !text-[11px]" title="Xóa"><IconTrash className="w-3 h-3"/> Xóa</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
             </div>
 
             {filter !== 'QLVB V3' && (

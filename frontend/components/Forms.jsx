@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CATEGORIES, MEETING_KINDS, ISSUING_UNITS, SUPPORT_TYPES, getLocalDateTimeString, getDateRange, makeFolderName, folderNameProblem } from '../helpers.js';
+import { MEETING_MODES, MEETING_PLATFORMS, meetingMode, meetingPlatform } from '../meetings.js';
 import { useDossierFiles } from './DossierFiles.jsx';
 import { noteToText, isFormatted } from '../richText.js';
 import { STAGE_CONSULT, DOC_TYPE_CONSULT, CONSULT_LABEL, REPORTS_FOLDER, FOLDER_DIRECTIVE, RESULT_FOLDER, folderLabel } from '../fileMatch.js';
@@ -326,7 +327,17 @@ export const MeetingForm = ({ initialData, onClose, saveMeeting }) => {
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Thời gian bắt đầu <span className="text-rose-500">*</span></label><input required type="datetime-local" value={form.date} onChange={e=>setForm({...form, date: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Kết thúc ngày <span className="text-slate-400 font-normal">(nếu kéo dài nhiều ngày)</span></label><input type="date" min={form.date.slice(0, 10)} value={form.endDate || ''} onChange={e=>setForm({...form, endDate: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
             </div>
-            <div><label className="block text-sm font-medium text-slate-700 mb-1">Địa điểm</label><input type="text" value={form.location} onChange={e=>setForm({...form, location: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
+            <div className="grid grid-cols-3 gap-4">
+                <div className="col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1">Địa điểm</label><input type="text" value={form.location} onChange={e=>setForm({...form, location: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
+                <div><label className="block text-sm font-medium text-slate-700 mb-1">Hình thức</label><select value={meetingMode(form)} onChange={e=>setForm({...form, mode: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500"><option value="">— Chưa rõ —</option>{MEETING_MODES.map(k => <option key={k} value={k}>{k}</option>)}</select></div>
+            </div>
+            {meetingMode(form) === 'Trực tuyến' && (
+                <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">Họp trực tuyến qua <span className="text-amber-700 font-normal">(nhớ ghi rõ: Zoom hay phần mềm nào)</span></label>
+                    <input list="meeting-platforms" value={form.platform ?? meetingPlatform(form)} onChange={e=>setForm({...form, platform: e.target.value})} placeholder="Chọn hoặc gõ tên phần mềm / hệ thống" className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" />
+                    <datalist id="meeting-platforms">{MEETING_PLATFORMS.map(k => <option key={k} value={k} />)}</datalist>
+                </div>
+            )}
             <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Đơn vị chủ trì</label><input type="text" value={form.host} onChange={e=>setForm({...form, host: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Căn cứ VB (Giấy mời)</label><input type="text" value={form.docRef} onChange={e=>setForm({...form, docRef: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>

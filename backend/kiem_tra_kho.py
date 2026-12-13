@@ -104,6 +104,8 @@ def main():
             continue
         for topic in sorted(os.listdir(p)):
             tp = os.path.join(p, topic)
+            if topic in ("TẬP HUẤN", "HỌP", "CÔNG TÁC"):
+                continue  # tài liệu cuộc họp / tập huấn, không phải hồ sơ
             if not os.path.isdir(tp):
                 loose_in_topic.append((f"{name}/{topic}", os.path.getsize(tp)))
                 continue

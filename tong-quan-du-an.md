@@ -129,3 +129,7 @@ Biến môi trường để chạy bản thử tách khỏi dữ liệu thật: 
 - Xem trước trực tiếp Word và Excel trong khung đọc.
 - Gắn tên file dài vượt 70 ký tự của vài hồ sơ cũ (xem mục J trong báo cáo `kiem_tra_kho.py`).
 - Cho Flask tự chạy khi đăng nhập Windows.
+
+## Thư mục tài liệu cuộc họp / tập huấn
+
+Mỗi cuộc họp gắn được một thư mục trong kho: `{HOSO_ROOT}/{năm}/{TẬP HUẤN | HỌP | CÔNG TÁC}/{tên}` (lưu ở `meeting.folderPath`). Chưa gắn thì giao diện tự nhận thư mục có tên (hoặc file bên trong) chứa đủ số ký hiệu văn bản căn cứ. API: `GET /api/hop/thu_muc`, `POST /api/hop/open_folder {path, create}`. Hình thức họp: `meeting.mode` (Trực tiếp / Trực tuyến) và `meeting.platform` (phần mềm khi họp trực tuyến), để trống thì suy từ địa điểm và ghi chú (`frontend/meetings.js`).
