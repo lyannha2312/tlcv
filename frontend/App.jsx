@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import './index.css';
 
 // Helpers & constants
-import { generateId, mergeById, collectSupportLogs, formatDate, getLocalDateTimeString, getMonday, CATEGORY_COLORS, CATEGORIES, WORK_TIME, BREAK_TIME } from './helpers.js';
+import { generateId, collectSupportLogs, formatDate, getLocalDateTimeString, getMonday, CATEGORY_COLORS, CATEGORIES, WORK_TIME, BREAK_TIME } from './helpers.js';
 
 // Icons
 import {
@@ -34,6 +34,8 @@ import { APP_PASSWORD } from './security.js';
 import { DOC_TYPE_CONSULT, CONSULT_LABEL } from './fileMatch.js';
 import { noteToText } from './richText.js';
 import DriveCompareModal from './components/DriveCompareModal.jsx';
+import { BackupModal, RestoreModal } from './components/BackupModals.jsx';
+import { BACKUP_GROUPS, buildBackup, backupFileName, readBackup, mergeGroup, previewGroup } from './partialBackup.js';
 import { compareData, mergeData, lastEdit, getMachineName, contentKey } from './driveCompare.js';
 
 // Thanh menu: icon kèm nhãn ngắn bên dưới; mỗi mục một tông màu riêng: `on` khi đang chọn, `off` khi chưa chọn,
@@ -469,24 +471,6 @@ const App = () => {
         });
     };
 
-    // Gộp bản sao lưu vào dữ liệu hiện có theo id thay vì ghi đè — mục chưa có trong bản sao lưu vẫn được giữ lại.
-    // Trả về thống kê cho danh sách hồ sơ.
-    const mergeBackupData = (data) => {
-        rebaseline();
-        const d = mergeById(dossiers, data.dossiers, ['relatedDocs', 'tasks']);
-        if (data.dossiers) setDossiers(d.items);
-        // Hỗ trợ, Phối hợp, Cuộc họp hiển thị theo thứ tự lưu (mới nhất ở đầu) nên mục mới phải chèn lên đầu.
-        // File sao lưu cũ còn hai nhóm dnisLogs/mailLogs: collectSupportLogs chuyển chúng thành bản ghi Hỗ trợ.
-        const incomingSupport = collectSupportLogs(data);
-        const sp = mergeById(supportLogs, incomingSupport, [], { prepend: true });
-        if (incomingSupport) setSupportLogs(sp.items);
-        if (data.coordLogs) setCoordLogs(mergeById(coordLogs, data.coordLogs, [], { prepend: true }).items);
-        if (data.schedules) setSchedules(mergeById(schedules, data.schedules).items);
-        if (data.meetings) setMeetings(mergeById(meetings, data.meetings, [], { prepend: true }).items);
-        if (data.legalDocs) setLegalDocs(mergeById(legalDocs, data.legalDocs, [], { prepend: true }).items);
-        return { ...d, supportAdded: sp.added, supportInBackup: incomingSupport ? incomingSupport.length : 0 };
-    };
-
     // --- Đồng bộ Google Drive: luôn so sánh hai bên trước khi ghi, để lưu từ nhiều máy không làm mất dữ liệu ---
     const localLists = () => ({ dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs });
     // Nhóm nào bản trên Drive không có thì coi như giống máy này (không so sánh, không thay thế).
@@ -562,11 +546,14 @@ const App = () => {
         }));
     };
 
-    const handleBackup = () => {
-        const payload = { dossiers, supportLogs, coordLogs, schedules, meetings, legalDocs, version: 2 };
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload));
-        const downloadAnchorNode = document.createElement('a'); downloadAnchorNode.setAttribute("href", dataStr); downloadAnchorNode.setAttribute("download", `Backup_QLCV_${new Date().toISOString().split('T')[0]}.json`);
+    // Sao lưu / phục hồi theo nhóm dữ liệu (xem partialBackup.js).
+    const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
+    const [restoreFile, setRestoreFile] = useState(null); // { fileName, lists }
+    const handleBackup = (keys) => {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(buildBackup(localLists(), keys)));
+        const downloadAnchorNode = document.createElement('a'); downloadAnchorNode.setAttribute("href", dataStr); downloadAnchorNode.setAttribute("download", backupFileName(keys, new Date().toISOString().split('T')[0]));
         document.body.appendChild(downloadAnchorNode); downloadAnchorNode.click(); downloadAnchorNode.remove();
+        setIsBackupModalOpen(false);
     };
 
     const handleImportDossier = (event) => {
@@ -591,23 +578,29 @@ const App = () => {
         reader.readAsText(file); event.target.value = '';
     };
 
+    // Đọc file rồi mở hộp xem trước; chỉ ghi dữ liệu khi người dùng bấm "Phục hồi".
     const handleRestore = (event) => {
         const file = event.target.files[0]; if (!file) return; const reader = new FileReader();
         reader.onload = (e) => {
             try {
-                const data = JSON.parse(e.target.result);
-                if (data.version && data.dossiers) {
-                    const r = mergeBackupData(data);
-                    showToast(`Phục hồi thành công — Hồ sơ: thêm ${r.added}, cập nhật ${r.updated}. Hỗ trợ: thêm ${r.supportAdded} (file có ${r.supportInBackup}).`);
-                }
-                else if (Array.isArray(data)) {
-                    const r = mergeBackupData({ dossiers: data });
-                    showToast(`Phục hồi hồ sơ (bản cũ): thêm ${r.added}, cập nhật ${r.updated}, giữ nguyên ${r.kept} hồ sơ hiện có.`);
-                }
+                const lists = readBackup(JSON.parse(e.target.result));
+                if (lists) setRestoreFile({ fileName: file.name, lists });
                 else showToast("File không đúng định dạng!");
             } catch (err) { showToast("Lỗi đọc file: " + err.message); }
         };
         reader.readAsText(file); event.target.value = '';
+    };
+    const applyRestore = (keys) => {
+        rebaseline();
+        const current = localLists();
+        const setters = { dossiers: setDossiers, supportLogs: setSupportLogs, coordLogs: setCoordLogs, schedules: setSchedules, meetings: setMeetings, legalDocs: setLegalDocs };
+        const done = BACKUP_GROUPS.filter(g => keys.includes(g.key) && restoreFile.lists[g.key]).map(g => {
+            const counts = previewGroup(g, current[g.key], restoreFile.lists[g.key]);
+            setters[g.key](mergeGroup(g, current[g.key], restoreFile.lists[g.key]).items);
+            return `${g.label}: thêm ${counts.added}, cập nhật ${counts.updated}`;
+        });
+        setRestoreFile(null);
+        showToast(`Phục hồi thành công — ${done.join('; ')}.`);
     };
 
     const exportToExcel = () => {
@@ -972,13 +965,16 @@ const App = () => {
                         <h3 className="font-bold text-slate-800 mb-2">Sao lưu thủ công</h3>
                         <p className="text-xs text-slate-500 mb-4">Tải file dữ liệu về máy hoặc phục hồi từ file có sẵn.</p>
                         <div className="flex gap-2 mb-3">
-                            <button onClick={() => { setIsSyncModalOpen(false); requirePassword(handleBackup); }} className="flex-1 flex justify-center items-center gap-2 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-medium shadow-sm"><IconSave className="w-4 h-4"/> Sao lưu</button>
+                            <button onClick={() => { setIsSyncModalOpen(false); requirePassword(() => setIsBackupModalOpen(true)); }} className="flex-1 flex justify-center items-center gap-2 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-medium shadow-sm"><IconSave className="w-4 h-4"/> Sao lưu</button>
                             <label className="flex-1 flex justify-center items-center gap-2 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-medium shadow-sm cursor-pointer"><IconUpload className="w-4 h-4"/> Phục hồi<input type="file" accept=".json" onChange={(e) => { setIsSyncModalOpen(false); requirePassword(() => handleRestore(e)); }} className="hidden" /></label>
                         </div>
                         <label className="w-full flex justify-center items-center gap-2 py-2.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 rounded-lg text-sm font-medium shadow-sm cursor-pointer"><IconPlus className="w-4 h-4"/> Import hồ sơ từ file (không xóa dữ liệu cũ)<input type="file" accept=".json" onChange={(e) => { setIsSyncModalOpen(false); requirePassword(() => handleImportDossier(e)); }} className="hidden" /></label>
                     </div>
                 </div>
             </Modal>
+
+            <BackupModal isOpen={isBackupModalOpen} lists={localLists()} onClose={() => setIsBackupModalOpen(false)} onBackup={handleBackup} />
+            <RestoreModal restore={restoreFile} current={localLists()} onClose={() => setRestoreFile(null)} onRestore={applyRestore} />
 
             {driveCompare && (
                 <DriveCompareModal
