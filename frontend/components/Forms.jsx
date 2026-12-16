@@ -41,11 +41,11 @@ export const DossierForm = ({ initialData, onClose, saveDossier }) => {
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Chuyên mục</label><select name="category" value={form.category} onChange={handleChange} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-brand-500">{CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}</select></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Mức độ ưu tiên</label><select name="priority" value={form.priority} onChange={handleChange} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-brand-500"><option value="Cao">🔴 Cao</option><option value="Trung bình">🟡 Trung bình</option><option value="Thấp">⚪ Thấp</option></select></div>
             </div>
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Thời gian tạo</label><input type="datetime-local" name="createdAt" value={form.createdAt} onChange={handleChange} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-brand-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Thời hạn xử lý (Deadline)</label><input type="date" name="deadline" value={form.deadline} onChange={handleChange} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-brand-500" /></div>
             </div>
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Số ký hiệu (VB gốc)</label><input type="text" name="docNumber" value={form.docNumber} onChange={handleChange} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-brand-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Ngày ban hành</label><input type="date" name="docDate" value={form.docDate} onChange={handleChange} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-brand-500" /></div>
             </div>
@@ -112,7 +112,7 @@ export const AddDocForm = ({ dossierId, initialData, isArchived, onClose, saveRe
                 )}
                 {activeTab === 'document' && (
                     <>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div><label className="block text-sm font-medium text-slate-700 mb-1">Số Ký Hiệu <span className="text-rose-500">*</span></label><input type="text" value={docForm.number} onChange={e=>setDocForm({...docForm, number: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-emerald-500" /></div>
                             <div><label className="block text-sm font-medium text-slate-700 mb-1">Ngày ban hành</label><input type="date" value={docForm.date} onChange={e=>setDocForm({...docForm, date: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-1 focus:ring-emerald-500" /></div>
                         </div>
@@ -200,7 +200,7 @@ export const SupportLogForm = ({ initialData, defaultType, onClose, saveSupportL
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Loại hỗ trợ <span className="text-rose-500">*</span></label><select value={form.type} onChange={e=>setForm({...form, type: e.target.value})} className={input}>{SUPPORT_TYPES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}</select></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Thời gian tiếp nhận <span className="text-rose-500">*</span></label><input required type="datetime-local" value={form.date} onChange={e=>setForm({...form, date: e.target.value})} className={input} /></div>
             </div>
@@ -217,7 +217,7 @@ export const SupportLogForm = ({ initialData, defaultType, onClose, saveSupportL
             ) : (
                 <>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Người liên hệ</label><input type="text" value={form.contact} onChange={e=>setForm({...form, contact: e.target.value})} className={input} /></div>
-                    <div className="grid grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                         <div><label className="block text-sm font-medium text-slate-700 mb-1">Số VB đề nghị (Nếu có)</label><input type="text" value={form.docNumber} onChange={e=>setForm({...form, docNumber: e.target.value})} className={input} /></div>
                         <div><label className="block text-sm font-medium text-slate-700 mb-1">Ngày VB</label><input type="date" value={form.docDate} onChange={e=>setForm({...form, docDate: e.target.value})} className={input} /></div>
                     </div>
@@ -239,11 +239,11 @@ export const CoordLogForm = ({ initialData, onClose, saveCoordLog }) => {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Ngày giao việc <span className="text-rose-500">*</span></label><input required type="date" value={form.assignedDate} onChange={e=>setForm({...form, assignedDate: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-orange-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Trạng thái</label><select value={form.status} onChange={e=>setForm({...form, status: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-orange-500"><option value="Đang thực hiện">Đang thực hiện</option><option value="Hoàn thành">Hoàn thành</option></select></div>
             </div>
-            <div className="grid grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 pt-3 mt-3">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Số Ký hiệu VB</label><input type="text" value={form.docNumber} onChange={e=>setForm({...form, docNumber: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-orange-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Ngày VB</label><input type="date" value={form.docDate} onChange={e=>setForm({...form, docDate: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-orange-500" /></div>
             </div>
@@ -288,7 +288,7 @@ export const ScheduleForm = ({ initialData, targetDate, onClose, saveSchedule, s
                 {isEditing ? 'Thêm cho nhiều ngày liên tiếp (nhân bản sang các ngày khác)' : 'Áp dụng cho nhiều ngày liên tiếp'}
             </label>
             {rangeMode ? (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Từ ngày <span className="text-rose-500">*</span></label><input required type="date" value={form.date} onChange={e=>setForm({...form, date: e.target.value, endDate: form.endDate < e.target.value ? e.target.value : form.endDate})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-indigo-500" /></div>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Đến ngày <span className="text-rose-500">*</span></label><input required type="date" min={form.date} value={form.endDate} onChange={e=>setForm({...form, endDate: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-indigo-500" /></div>
                 </div>
@@ -323,12 +323,12 @@ export const MeetingForm = ({ initialData, onClose, saveMeeting }) => {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Thời gian bắt đầu <span className="text-rose-500">*</span></label><input required type="datetime-local" value={form.date} onChange={e=>setForm({...form, date: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Kết thúc ngày <span className="text-slate-400 font-normal">(nếu kéo dài nhiều ngày)</span></label><input type="date" min={form.date.slice(0, 10)} value={form.endDate || ''} onChange={e=>setForm({...form, endDate: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
-                <div className="col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1">Địa điểm</label><input type="text" value={form.location} onChange={e=>setForm({...form, location: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-2"><label className="block text-sm font-medium text-slate-700 mb-1">Địa điểm</label><input type="text" value={form.location} onChange={e=>setForm({...form, location: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500" /></div>
                 <div><label className="block text-sm font-medium text-slate-700 mb-1">Hình thức</label><select value={meetingMode(form)} onChange={e=>setForm({...form, mode: e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-4 py-2 focus:ring-teal-500"><option value="">— Chưa rõ —</option>{MEETING_MODES.map(k => <option key={k} value={k}>{k}</option>)}</select></div>
             </div>
             {meetingMode(form) === 'Trực tuyến' && (

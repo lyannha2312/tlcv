@@ -13,3 +13,11 @@ body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f17
 .btn-edit   { @apply text-brand-700 bg-brand-50 border-brand-100 hover:bg-brand-100; }
 .btn-folder { @apply text-amber-800 bg-amber-50 border-amber-300 hover:bg-amber-100; }
 .btn-delete { @apply text-rose-700 bg-rose-50 border-rose-200 hover:bg-rose-100; }
+/* iPhone/iPad: ô ngày, ngày giờ có độ rộng tối thiểu riêng của iOS nên tràn khỏi cột và đè lên ô bên cạnh; bỏ kiểu mặc định để ô co theo khung */
+@supports (-webkit-touch-callout: none) {
+  /* iOS tự phóng to cả trang khi chạm vào ô có chữ nhỏ hơn 16px và không thu lại, làm trang bị cắt mép phải */
+  input, select, textarea, [contenteditable="true"] { font-size: 16px !important; }
+  input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  input[type="date"]:not(.w-full), input[type="datetime-local"]:not(.w-full) { min-width: 7.5rem; }
+  input::-webkit-date-and-time-value { min-height: 1.5em; text-align: left; }
+}

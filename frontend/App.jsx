@@ -778,25 +778,25 @@ const App = () => {
     return (
         <div className="flex flex-col h-screen bg-slate-50 overflow-hidden">
             {/* Thanh điều hướng trên cùng */}
-            <header className="bg-white border-b border-slate-200 shrink-0 z-20 flex items-center gap-3 px-3 md:px-4 h-14">
+            <header className="bg-white border-b border-slate-200 shrink-0 z-20 flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-1 px-3 md:px-4 py-2 md:py-0 md:h-14">
                 <div className="shrink-0">
                     <h1 className="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-emerald-500 flex items-center gap-1.5 leading-tight"><IconCheckCircle /> Trợ lý công việc</h1>
                     {serverMode === true && <div className="text-[10px] text-emerald-600 leading-none" title="Dữ liệu được lưu vào dossiers.json và data.json trên máy chạy Flask">● Đang lưu trên máy chủ</div>}
                 </div>
-                <nav className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto">
+                <nav className="order-last w-full grid grid-cols-4 gap-1 md:order-none md:w-auto md:flex-1 md:min-w-0 md:flex md:items-center md:overflow-x-auto">
                     {NAV_ITEMS.map(({ view, label, short, Icon, on, off, icon }) => {
                         const current = currentView === 'detail' ? (activeDossier?.status === 'archived' ? 'archive' : 'workspace') : currentView;
                         const active = current === view;
                         return (
                             <button key={view} onClick={() => setCurrentView(view)} title={label} aria-current={active ? 'page' : undefined}
-                                className={`shrink-0 flex flex-col items-center justify-center gap-0.5 min-w-[3.9rem] px-2 py-1 rounded-lg transition-colors ${active ? on : off}`}>
+                                className={`shrink-0 flex flex-col items-center justify-center gap-0.5 md:min-w-[3.9rem] px-1 md:px-2 py-1 rounded-lg transition-colors ${active ? on : off}`}>
                                 <Icon className={`w-[18px] h-[18px] ${icon}`} />
                                 <span className="text-[11px] leading-none whitespace-nowrap">{short}</span>
                             </button>
                         );
                     })}
                 </nav>
-                <div className="shrink-0 flex items-center gap-2">
+                <div className="shrink-0 ml-auto md:ml-0 flex items-center gap-2">
                     {DOSSIER_VIEWS.includes(currentView) && !treeOpen && (
                         <button onClick={() => setTreeOpen(true)} title="Mở danh sách hồ sơ" className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-600 hover:text-brand-600 hover:bg-slate-50 border border-slate-200 rounded-lg"><IconFolder className="w-4 h-4" /><span className="hidden sm:inline">Danh sách hồ sơ</span></button>
                     )}
