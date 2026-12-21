@@ -133,6 +133,11 @@ const App = () => {
     const [focusDark, setFocusDark] = useState(false);
     const [isDriveSyncing, setIsDriveSyncing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    // Bộ lọc dùng chung cho cột Danh sách hồ sơ bên trái và màn hình Kho hồ sơ
+    const [khoCategory, setKhoCategory] = useState(null);
+    const [khoStatus, setKhoStatus] = useState(null);
+    // Cột trái khi ở Bàn làm việc: bộ lọc riêng, mặc định chỉ hồ sơ đang xử lý
+    const [wsTreeFilter, setWsTreeFilter] = useState({ query: '', category: null, status: 'active' });
     const [currentWeekStart, setCurrentWeekStart] = useState(() => getMonday(new Date()).toISOString().split('T')[0]);
 
     // Timer State
@@ -693,11 +698,12 @@ const App = () => {
     };
 
     const activeDossier = dossiers.find(d => d.id === activeDossierId);
+    const matchesQuery = (d, q) => !q || d.title.toLowerCase().includes(q) || d.originalDoc.number.toLowerCase().includes(q) || (d.category && d.category.toLowerCase().includes(q)) || d.relatedDocs.some(rd => (rd.number && rd.number.toLowerCase().includes(q)) || rd.content.toLowerCase().includes(q));
     const filteredDossiers = useMemo(() => {
         let filtered = [...dossiers];
         if (searchQuery) {
             const lowerQ = searchQuery.toLowerCase();
-            filtered = filtered.filter(d => d.title.toLowerCase().includes(lowerQ) || d.originalDoc.number.toLowerCase().includes(lowerQ) || (d.category && d.category.toLowerCase().includes(lowerQ)) || d.relatedDocs.some(rd => (rd.number && rd.number.toLowerCase().includes(lowerQ)) || rd.content.toLowerCase().includes(lowerQ)));
+            filtered = filtered.filter(d => matchesQuery(d, lowerQ));
         }
         const priorityWeight = { 'Cao': 3, 'Trung bình': 2, 'Thấp': 1 };
         return filtered.sort((a, b) => {
@@ -709,6 +715,9 @@ const App = () => {
             return new Date(b.createdAt) - new Date(a.createdAt);
         });
     }, [dossiers, searchQuery]);
+
+    // Cột trái theo bộ lọc của Kho hồ sơ khi đang ở Kho hồ sơ (hoặc xem hồ sơ đã kết thúc), ngược lại theo Bàn làm việc
+    const treeIsKho = currentView === 'archive' || (currentView === 'detail' && activeDossier?.status === 'archived');
 
     const formatTime = (seconds) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
 
@@ -808,7 +817,14 @@ const App = () => {
             <div className="flex-1 flex min-h-0 overflow-hidden">
             {DOSSIER_VIEWS.includes(currentView) && treeOpen && (
                 <DossierTree
-                    dossiers={dossiers}
+                    dossiers={treeIsKho ? filteredDossiers : dossiers.filter(d => matchesQuery(d, wsTreeFilter.query.trim().toLowerCase()))}
+                    query={treeIsKho ? searchQuery : wsTreeFilter.query}
+                    setQuery={treeIsKho ? setSearchQuery : (v => setWsTreeFilter(f => ({ ...f, query: v })))}
+                    category={treeIsKho ? khoCategory : wsTreeFilter.category}
+                    setCategory={treeIsKho ? setKhoCategory : (v => setWsTreeFilter(f => ({ ...f, category: v })))}
+                    status={treeIsKho ? khoStatus : wsTreeFilter.status}
+                    setStatus={treeIsKho ? setKhoStatus : (v => setWsTreeFilter(f => ({ ...f, status: v })))}
+                    defaultStatus={treeIsKho ? null : 'active'}
                     activeDossierId={activeDossierId}
                     onSelect={d => { setActiveDossierId(d.id); setCurrentView(d.status === 'active' ? 'workspace' : 'detail'); }}
                     onEdit={d => setEditDossierConfig({ isOpen: true, data: d })}
@@ -862,6 +878,10 @@ const App = () => {
                             filteredDossiers={filteredDossiers}
                             searchQuery={searchQuery}
                             setSearchQuery={setSearchQuery}
+                            activeCategory={khoCategory}
+                            setActiveCategory={setKhoCategory}
+                            activeStatus={khoStatus}
+                            setActiveStatus={setKhoStatus}
                             setActiveDossierId={setActiveDossierId}
                             setCurrentView={setCurrentView}
                             exportToExcel={exportToExcel}

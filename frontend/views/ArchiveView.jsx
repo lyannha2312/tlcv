@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CATEGORY_COLORS, CATEGORIES, hasDucatpDoc } from '../helpers.js';
 import dangIcon from '../assets/dang-icon.png';
-import { IconSearch, IconDownload, IconTag, IconCalendar, IconTrash, IconFolder } from '../Icons.jsx';
+import { IconSearch, IconDownload, IconTag, IconCalendar, IconTrash, IconFolder, IconGrid, IconList } from '../Icons.jsx';
 import { openDossierFolder } from '../components/DossierFiles.jsx';
 
 // Chuyên mục ít dùng, gom vào ô "Thêm (n)" để hàng chuyên mục gọn một dòng.
@@ -23,16 +23,20 @@ const ArchiveView = ({
     filteredDossiers,
     searchQuery,
     setSearchQuery,
+    activeCategory,
+    setActiveCategory,
+    activeStatus,
+    setActiveStatus,
     setActiveDossierId,
     setCurrentView,
     exportToExcel,
     requestDeleteDossier,
 }) => {
-    const [activeCategory, setActiveCategory] = useState(null);
-    const [activeStatus, setActiveStatus] = useState(null);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [moreOpen, setMoreOpen] = useState(false);
+    const [layout, setLayout] = useState(() => { try { return localStorage.getItem('archiveLayout') === 'list' ? 'list' : 'cards'; } catch { return 'cards'; } });
+    const chooseLayout = (v) => { setLayout(v); try { localStorage.setItem('archiveLayout', v); } catch { /* bỏ qua */ } };
 
     const matchesCategory = d => !activeCategory || d.category === activeCategory;
     const matchesStatus = d => !activeStatus || d.status === activeStatus;
@@ -70,7 +74,15 @@ const ArchiveView = ({
                         : <span><span className="font-semibold text-slate-800">{filteredDossiers.length}</span> hồ sơ</span>
                     }
                 </p>
-                <button onClick={exportToExcel} className="ml-auto shrink-0 flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm">
+                <div className="ml-auto shrink-0 flex rounded-lg border border-slate-200 bg-white overflow-hidden" role="group" aria-label="Kiểu hiển thị">
+                    {[{ key: 'cards', label: 'Thẻ', Icon: IconGrid }, { key: 'list', label: 'Danh sách', Icon: IconList }].map(({ key, label, Icon }) => (
+                        <button key={key} onClick={() => chooseLayout(key)} title={`Xem dạng ${label.toLowerCase()}`} aria-pressed={layout === key}
+                            className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium ${layout === key ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50'}`}>
+                            <Icon className="w-4 h-4" /><span className="hidden sm:inline">{label}</span>
+                        </button>
+                    ))}
+                </div>
+                <button onClick={exportToExcel} className="shrink-0 flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-medium shadow-sm">
                     <IconDownload className="w-4 h-4" /> Xuất Excel
                 </button>
             </div>
@@ -186,6 +198,42 @@ const ArchiveView = ({
                 <div className="text-center py-16 text-slate-500">
                     <IconSearch className="w-10 h-10 mx-auto mb-3 opacity-30" />
                     <p className="font-medium">Không tìm thấy hồ sơ nào</p>
+                </div>
+            ) : layout === 'list' ? (
+                <div className="bg-white border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+                    <div className="hidden md:grid grid-cols-[2.5rem_minmax(0,1fr)_11rem_6.5rem_4.5rem] gap-4 px-4 py-2 bg-slate-50 text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                        <span>STT</span><span>Hồ sơ</span><span>Số hiệu / Ngày ban hành</span><span>Trạng thái</span><span></span>
+                    </div>
+                    {displayDossiers.map((dossier, idx) => {
+                        const catTheme = CATEGORY_COLORS[dossier.category] || CATEGORY_COLORS['KHÁC'];
+                        const isActiveStatus = dossier.status === 'active';
+                        return (
+                            <div key={dossier.id} onClick={() => { setActiveDossierId(dossier.id); setCurrentView('detail'); }}
+                                className="group grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_11rem_6.5rem_4.5rem] gap-x-4 gap-y-1 px-4 py-3 items-start cursor-pointer hover:bg-slate-50">
+                                <span className="text-[11px] font-semibold text-slate-500 md:pt-0.5">{idx + 1}</span>
+                                <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                        <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded text-white ${catTheme.dot || 'bg-brand-500'}`}>{dossier.category || 'KHÁC'}</span>
+                                        {isActiveStatus && dossier.priority === 'Cao' && <span className="text-[10px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">🔴 Khẩn</span>}
+                                        {hasDucatpDoc(dossier) && <img src={dangIcon} alt="Cờ Đảng" title="Có văn bản của Đảng ủy Công an thành phố (ĐUCATP)" className="h-4 w-auto rounded-sm shadow-sm" />}
+                                        {isActiveStatus && dossier.deadline && <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded"><IconCalendar className="w-3 h-3"/> Hạn {viDate(dossier.deadline)} · {deadlineNote(dossier.deadline)}</span>}
+                                    </div>
+                                    <h3 className="font-semibold text-slate-800 group-hover:text-brand-600 text-[13px] leading-snug">{dossier.title}</h3>
+                                </div>
+                                <div className="min-w-0 text-[11px] leading-snug">
+                                    <div className="font-medium text-slate-700 break-words">{dossier.originalDoc.number || '—'}</div>
+                                    {dossier.originalDoc.date && <div className="text-slate-500">{viDate(dossier.originalDoc.date)}</div>}
+                                </div>
+                                <span><span className={`text-[10px] px-2 py-0.5 rounded border font-medium whitespace-nowrap ${isActiveStatus ? 'bg-brand-50 text-brand-700 border-brand-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>{isActiveStatus ? 'Đang xử lý' : 'Đã kết thúc'}</span></span>
+                                <div className="flex items-center md:justify-end gap-1.5">
+                                    {dossier.folderPath && (
+                                        <button onClick={e => { e.stopPropagation(); openDossierFolder(dossier.folderPath, serverMode === true); }} title="Mở thư mục hồ sơ trên máy" className="btn-act btn-folder !px-1.5"><IconFolder className="w-3.5 h-3.5"/></button>
+                                    )}
+                                    <button onClick={e => { e.stopPropagation(); requestDeleteDossier(dossier); }} title="Xóa hồ sơ" className="btn-act btn-delete !px-1.5"><IconTrash className="w-3.5 h-3.5"/></button>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

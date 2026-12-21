@@ -17,19 +17,16 @@ const byUrgency = (a, b) => {
 const byClosedDesc = (a, b) => new Date(b.closedAt || b.createdAt) - new Date(a.closedAt || a.createdAt);
 
 // Danh sách hồ sơ dạng cây theo chuyên mục (giống cột trái của Kho hồ sơ cũ): bấm chuyên mục để xổ ra / thu lại.
-const DossierTree = ({ dossiers, activeDossierId, onSelect, onEdit, onCollapse }) => {
-    const [query, setQuery] = useState('');
-    const [status, setStatus] = useState('active');
+const DossierTree = ({ dossiers, query, setQuery, category, setCategory, status, setStatus, defaultStatus, activeDossierId, onSelect, onEdit, onCollapse }) => {
     const [overrides, setOverrides] = useState({});
 
     const groups = useMemo(() => {
-        const q = query.trim().toLowerCase();
-        const list = dossiers.filter(d => (status === 'all' || d.status === status)
-            && (!q || d.title.toLowerCase().includes(q) || (d.originalDoc?.number || '').toLowerCase().includes(q)));
+        // `dossiers` đã lọc theo ô tìm kiếm dùng chung; ở đây lọc thêm trạng thái và chuyên mục
+        const list = dossiers.filter(d => (!status || d.status === status) && (!category || d.category === category));
         const map = {};
         list.forEach(d => { const cat = CATEGORIES.includes(d.category) ? d.category : 'KHÁC'; (map[cat] = map[cat] || []).push(d); });
         return CATEGORIES.filter(cat => map[cat]).map(cat => ({ cat, items: map[cat].sort(status === 'archived' ? byClosedDesc : byUrgency) }));
-    }, [dossiers, query, status]);
+    }, [dossiers, status, category]);
 
     const total = groups.reduce((n, g) => n + g.items.length, 0);
 
@@ -39,19 +36,27 @@ const DossierTree = ({ dossiers, activeDossierId, onSelect, onEdit, onCollapse }
                 <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                         <IconSearch className="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                        <input value={query} onChange={e => setQuery(e.target.value)} placeholder={status === 'active' ? 'Tìm trong danh sách đang xử lý…' : status === 'archived' ? 'Tìm trong danh sách đã kết thúc…' : 'Tìm trong tất cả hồ sơ…'}
+                        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm theo tên hồ sơ, số hiệu, chuyên mục…"
                             className="w-full pl-8 pr-2 py-1.5 text-[11px] bg-slate-50 border border-slate-200 rounded-lg focus:ring-1 focus:ring-brand-500 focus:bg-white placeholder:text-slate-500" />
                     </div>
                     <button onClick={onCollapse} title="Thu gọn danh sách" className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg"><IconChevronLeft className="w-4 h-4" /></button>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                    <select value={status} onChange={e => { setStatus(e.target.value); setOverrides({}); }}
-                        className="flex-1 text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700">
+                    <select value={status || ''} onChange={e => { setStatus(e.target.value || null); setOverrides({}); }}
+                        className="flex-1 min-w-0 text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700">
+                        <option value="">Tất cả trạng thái</option>
                         <option value="active">Đang xử lý</option>
                         <option value="archived">Đã kết thúc</option>
-                        <option value="all">Tất cả</option>
                     </select>
+                    <select value={category || ''} onChange={e => { setCategory(e.target.value || null); setOverrides({}); }}
+                        className="flex-1 min-w-0 text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-slate-700">
+                        <option value="">Mọi chuyên mục</option>
+                        {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                </div>
+                <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold text-slate-700 bg-slate-100 border border-slate-200 rounded-full px-2.5 py-1">{total} hồ sơ</span>
+                    {(query || category || (status || null) !== (defaultStatus ?? null)) && <button onClick={() => { setQuery(''); setStatus(defaultStatus ?? null); setCategory(null); setOverrides({}); }} className="text-[11px] text-slate-500 hover:text-slate-800 underline underline-offset-2">Xóa bộ lọc</button>}
                 </div>
             </div>
 
@@ -59,7 +64,7 @@ const DossierTree = ({ dossiers, activeDossierId, onSelect, onEdit, onCollapse }
                 {groups.length === 0 && <p className="text-xs text-slate-500 text-center py-8">Không có hồ sơ phù hợp</p>}
                 {groups.map(({ cat, items }) => {
                     const hasActive = items.some(d => d.id === activeDossierId);
-                    const open = overrides[cat] ?? (status === 'active' || !!query.trim() || hasActive);
+                    const open = overrides[cat] ?? (status === 'active' || !!query.trim() || !!category || hasActive);
                     const color = CATEGORY_COLORS[cat] || CATEGORY_COLORS['KHÁC'];
                     return (
                         <div key={cat} className="mb-0.5">
